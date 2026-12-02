@@ -2,11 +2,17 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowUpCircle,
+    CalendarCheck2,
     CalendarDays,
+    CalendarOff,
     CalendarRange,
+    Clock,
+    CreditCard,
     FileSpreadsheet,
     GraduationCap,
     LayoutGrid,
+    MonitorSmartphone,
+    ScanLine,
     School,
     Users,
 } from '@lucide/vue';
@@ -26,7 +32,13 @@ import {
 import { dashboard } from '@/routes';
 import { index as academicYearsIndex } from '@/routes/admin/academic-years';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
+import { index as holidaysIndex } from '@/routes/admin/holidays';
+import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
+import { index as rfidCardsIndex } from '@/routes/admin/rfid-cards';
+import { index as rfidBulkIndex } from '@/routes/admin/rfid-cards/bulk';
+import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
+import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules';
 import { index as studentsIndex } from '@/routes/admin/students';
 import { index as studentsImportIndex } from '@/routes/admin/students/import';
 import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
@@ -48,41 +60,19 @@ const mainNavItems = computed<NavItem[]>(() => {
 
     if (isAdmin.value) {
         items.push(
-            {
-                title: 'Tahun Ajaran',
-                href: academicYearsIndex(),
-                icon: CalendarRange,
-            },
-            {
-                title: 'Semester',
-                href: semestersIndex(),
-                icon: CalendarDays,
-            },
-            {
-                title: 'Kelas & Rombel',
-                href: classroomsIndex(),
-                icon: School,
-            },
-            {
-                title: 'Guru & Staf',
-                href: teachersIndex(),
-                icon: Users,
-            },
-            {
-                title: 'Data Siswa',
-                href: studentsIndex(),
-                icon: GraduationCap,
-            },
-            {
-                title: 'Impor Siswa',
-                href: studentsImportIndex(),
-                icon: FileSpreadsheet,
-            },
-            {
-                title: 'Kenaikan Kelas',
-                href: studentsPromoteIndex(),
-                icon: ArrowUpCircle,
-            },
+            { title: 'Tahun Ajaran', href: academicYearsIndex(), icon: CalendarRange },
+            { title: 'Semester', href: semestersIndex(), icon: CalendarDays },
+            { title: 'Kelas & Rombel', href: classroomsIndex(), icon: School },
+            { title: 'Guru & Staf', href: teachersIndex(), icon: Users },
+            { title: 'Data Siswa', href: studentsIndex(), icon: GraduationCap },
+            { title: 'Impor Siswa', href: studentsImportIndex(), icon: FileSpreadsheet },
+            { title: 'Kenaikan Kelas', href: studentsPromoteIndex(), icon: ArrowUpCircle },
+            { title: 'Kartu RFID', href: rfidCardsIndex(), icon: CreditCard },
+            { title: 'Daftar Kartu Massal', href: rfidBulkIndex(), icon: ScanLine },
+            { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
+            { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
+            { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
+            { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
         );
     }
 

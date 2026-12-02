@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\AcademicYearController;
+use App\Http\Controllers\Admin\AttendanceScheduleController;
 use App\Http\Controllers\Admin\ClassroomController;
+use App\Http\Controllers\Admin\HolidayController;
+use App\Http\Controllers\Admin\KioskDeviceController;
+use App\Http\Controllers\Admin\RfidCardController;
 use App\Http\Controllers\Admin\SemesterController;
+use App\Http\Controllers\Admin\SpecialScheduleController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\TeacherController;
@@ -33,4 +38,19 @@ Route::middleware(['auth', 'two_factor.admin', 'role:admin'])
         Route::post('students/promote', [StudentController::class, 'promote'])->name('students.promote.store');
 
         Route::resource('students', StudentController::class)->except(['create', 'show', 'edit']);
+
+        Route::get('rfid-cards/bulk-register', [RfidCardController::class, 'bulkIndex'])->name('rfid-cards.bulk.index');
+        Route::post('rfid-cards/bulk-register', [RfidCardController::class, 'bulkStore'])->name('rfid-cards.bulk.store');
+        Route::patch('rfid-cards/{rfid_card}/status', [RfidCardController::class, 'updateStatus'])->name('rfid-cards.status');
+        Route::resource('rfid-cards', RfidCardController::class)->only(['index', 'store', 'destroy']);
+
+        Route::resource('schedules', AttendanceScheduleController::class)->only(['index', 'store', 'destroy']);
+        Route::resource('special-schedules', SpecialScheduleController::class)->except(['create', 'show', 'edit']);
+        Route::resource('holidays', HolidayController::class)->except(['create', 'show', 'edit']);
+
+        Route::post('kiosk-devices/{kiosk_device}/regenerate-token', [KioskDeviceController::class, 'regenerateToken'])
+            ->name('kiosk-devices.regenerate-token');
+        Route::post('kiosk-devices/{kiosk_device}/revoke', [KioskDeviceController::class, 'revoke'])
+            ->name('kiosk-devices.revoke');
+        Route::resource('kiosk-devices', KioskDeviceController::class)->only(['index', 'store', 'destroy']);
     });

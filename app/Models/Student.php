@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Gender;
+use App\Enums\RfidCardStatus;
 use App\Enums\StudentStatus;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -63,5 +64,17 @@ class Student extends Model
     public function activeEnrollment(): HasOne
     {
         return $this->hasOne(StudentEnrollment::class)->where('is_active', true);
+    }
+
+    /** @return HasMany<RfidCard, $this> */
+    public function rfidCards(): HasMany
+    {
+        return $this->hasMany(RfidCard::class);
+    }
+
+    /** @return HasOne<RfidCard, $this> */
+    public function activeRfidCard(): HasOne
+    {
+        return $this->hasOne(RfidCard::class)->where('status', RfidCardStatus::Active->value);
     }
 }

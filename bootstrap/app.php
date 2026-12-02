@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateKioskDevice;
 use App\Http\Middleware\EnsureTwoFactorVerified;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'two_factor.admin' => EnsureTwoFactorVerified::class,
             'role' => RoleMiddleware::class,
+            'kiosk.auth' => AuthenticateKioskDevice::class,
         ]);
 
         $middleware->web(append: [

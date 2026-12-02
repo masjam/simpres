@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Plus, Trash2 } from '@lucide/vue';
+import { computed } from 'vue';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import EmptyState from '@/components/shared/EmptyState.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { destroy, index, store } from '@/routes/admin/holidays';
+
+type HolidayRow = {
+    id: number;
+    date: string;
+    name: string;
+    grade_level: number | null;
+    notes: string | null;
+};
+
+defineProps<{
+    holidays: { data: HolidayRow[] };
+}>();
+
+defineOptions({
+    layout: {
+        breadcrumbs: [{ title: 'Hari Libur', href: index() }],
+    },
+});
+
+const page = usePage();
+const flashStatus = computed(() => (page.props.flash as { status?: string } | undefined)?.status);
+
+const form = useForm({
+    date: '',
+    name: '',
+    grade_level: '' as string | number,
+    notes: '',
+});
+
+const submit = () => {
+    form.transform((data) => ({
+        ...data,
+        grade_level: data.grade_level === '' ? null : Number(data.grade_level),
+    })).post(store().url, { onSuccess: () => form.reset('date', 'name', 'notes') });
+};
+</script>
+
+<template>
+    <Head title="Hari Libur" />
+
+    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <Heading
+            title="Hari Libur"
+            description="Hari Sabtu libur secara default. Tambahkan hari libur nasional, cuti bersama, atau libur per tingkat kelas."
+        />
+
+        <div
+            v-if="flashStatus"
+            class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300"
+        >
+            {{ flashStatus }}
+        </div>
+
+        <form @submit.prevent="submit" class="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-4 md:items-end">
+            <div class="grid gap-1.5">
+                <Label for="date">Tanggal</Label>
+                <Input id="date" v-model="form.date" type="date" required />
+                <InputError :message="form.errors.date" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="name">Nama Hari Libur</Label>
+                <Input id="name" v-model="form.name" placeholder="Contoh: Hari Pendidikan Nasional" required />
+                <InputError :message="form.errors.name" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="grade_level">Berlaku Untuk</Label>
+                <select
+                    id="grade_level"
+                    v-model="form.grade_level"
+                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                >
+                    <option value="">Semua Tingkat</option>
+                    <option v-for="g in 6" :key="g" :value="g">Khusus Kelas {{ g }}</option>
+                </select>
+                <InputError :message="form.errors.grade_level" />
+            </div>
+            <Button type="submit" :disabled="form.processing">
+                <Plus class="mr-1.5 h-4 w-4" />
+                Tambah Hari Libur
+            </Button>
+        </form>
+
+        <EmptyState
+            v-if="holidays.data.length === 0"
+            title="Belum ada hari libur tambahan"
+            description="Tambahkan daftar hari libur di luar hari Sabtu dan Minggu."
+        />
+
+        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                    <tr>
+                        <th class="px-4 py-3 font-medium">Tanggal</th>
+                        <th class="px-4 py-3 font-medium">Keterangan</th>
+                        <th class="px-4 py-3 font-medium">Cakupan</th>
+                        <th class="px-4 py-3 text-right font-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                    <tr v-for="item in holidays.data" :key="item.id">
+                        <td class="px-4 py-3 font-mono text-xs">{{ item.date.slice(0, 10) }}</td>
+                        <td class="px-4 py-3 font-medium">{{ item.name }}</td>
+                        <td class="px-4 py-3">{{ item.grade_level ? `Kelas ${item.grade_level}` : 'Semua Tingkat' }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                class="text-destructive"
+                                @click="router.delete(destroy(item.id).url)"
+                            >
+                                <Trash2 class="h-3.5 w-3.5" />
+                            </Button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</template>
