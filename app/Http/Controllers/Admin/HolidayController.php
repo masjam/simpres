@@ -9,7 +9,9 @@ use App\Http\Requests\Admin\HolidayRangeRequest;
 use App\Http\Requests\Admin\HolidayRequest;
 use App\Http\Requests\Admin\SyncIndonesianHolidaysRequest;
 use App\Models\Holiday;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,10 +21,57 @@ class HolidayController extends Controller
     {
         $this->authorize('viewAny', Holiday::class);
 
+        $all = Holiday::query()
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get();
+
+        $grouped = [];
+        $currentGroup = null;
+
+        foreach ($all as $row) {
+            $dateStr = $row->date->format('Y-m-d');
+            $isSemesterRange = $row->notes === 'Libur Semester / Rentang Tanggal';
+
+            if (
+                $isSemesterRange
+                && $currentGroup !== null
+                && $currentGroup['notes'] === 'Libur Semester / Rentang Tanggal'
+                && $currentGroup['name'] === $row->name
+                && $currentGroup['grade_level'] === $row->grade_level
+                && CarbonImmutable::parse($currentGroup['end_date'])->addDay()->format('Y-m-d') === $dateStr
+            ) {
+                $currentGroup['end_date'] = $dateStr;
+                $currentGroup['ids'][] = $row->id;
+
+                continue;
+            }
+
+            if ($currentGroup !== null) {
+                $grouped[] = $currentGroup;
+            }
+
+            $currentGroup = [
+                'id' => $row->id,
+                'ids' => [$row->id],
+                'start_date' => $dateStr,
+                'end_date' => $dateStr,
+                'name' => $row->name,
+                'grade_level' => $row->grade_level,
+                'notes' => $row->notes,
+            ];
+        }
+
+        if ($currentGroup !== null) {
+            $grouped[] = $currentGroup;
+        }
+
+        usort($grouped, fn (array $a, array $b) => strcmp($b['start_date'], $a['start_date']));
+
         return Inertia::render('Admin/Holidays/Index', [
-            'holidays' => Holiday::query()
-                ->orderByDesc('date')
-                ->paginate(20),
+            'holidays' => [
+                'data' => $grouped,
+            ],
         ]);
     }
 
@@ -42,11 +91,16 @@ class HolidayController extends Controller
             ->with('status', 'Hari libur berhasil diperbarui.');
     }
 
-    public function destroy(Holiday $holiday): RedirectResponse
+    public function destroy(Request $request, Holiday $holiday): RedirectResponse
     {
         $this->authorize('delete', $holiday);
 
-        $holiday->delete();
+        $ids = $request->input('ids');
+        if (is_array($ids) && $ids !== []) {
+            Holiday::query()->whereIn('id', array_map('intval', $ids))->delete();
+        } else {
+            $holiday->delete();
+        }
 
         return to_route('admin.holidays.index')
             ->with('status', 'Hari libur berhasil dihapus.');

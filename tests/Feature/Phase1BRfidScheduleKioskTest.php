@@ -252,7 +252,7 @@ test('admin can sync indonesian public holidays from google ics idempotently and
     // Serialized Inertia prop preserves Asia/Jakarta date without UTC -1 day shift
     $indexResponse = $this->actingAs($admin)->get(route('admin.holidays.index'))->assertOk();
     $holidaysProp = $indexResponse->viewData('page')['props']['holidays']['data'];
-    expect($holidaysProp[0]['date'])->toBe('2026-08-17');
+    expect($holidaysProp[0]['start_date'])->toBe('2026-08-17');
 
     // Failed external feed returns validation error
     $this->actingAs($admin)
@@ -273,6 +273,12 @@ test('admin can create semester holiday range idempotently with 60 day limit', f
         ->assertRedirect(route('admin.holidays.index'));
 
     expect(Holiday::query()->where('name', 'Libur Semester Ganjil')->count())->toBe(3);
+
+    $indexResponse = $this->actingAs($admin)->get(route('admin.holidays.index'))->assertOk();
+    $holidaysProp = $indexResponse->viewData('page')['props']['holidays']['data'];
+    expect($holidaysProp)->toHaveCount(1)
+        ->and($holidaysProp[0]['start_date'])->toBe('2026-12-21')
+        ->and($holidaysProp[0]['end_date'])->toBe('2026-12-23');
 
     // Rejects ranges exceeding 60 days
     $this->actingAs($admin)

@@ -12,7 +12,9 @@ import { destroy, index, range, store, sync } from '@/routes/admin/holidays';
 
 type HolidayRow = {
     id: number;
-    date: string;
+    ids: number[];
+    start_date: string;
+    end_date: string;
     name: string;
     grade_level: number | null;
     notes: string | null;
@@ -203,7 +205,9 @@ const submitRange = () => {
                 </thead>
                 <tbody class="divide-y divide-border">
                     <tr v-for="item in holidays.data" :key="item.id">
-                        <td class="px-4 py-3 font-mono text-xs">{{ item.date.slice(0, 10) }}</td>
+                        <td class="px-4 py-3 font-mono text-xs">
+                            {{ item.start_date === item.end_date ? item.start_date : `${item.start_date} s.d. ${item.end_date}` }}
+                        </td>
                         <td class="px-4 py-3 font-medium">{{ item.name }}</td>
                         <td class="px-4 py-3">{{ item.grade_level ? `Kelas ${item.grade_level}` : 'Semua Tingkat' }}</td>
                         <td class="px-4 py-3 text-xs text-muted-foreground">{{ item.notes ?? 'Manual' }}</td>
@@ -212,7 +216,7 @@ const submitRange = () => {
                                 size="sm"
                                 variant="ghost"
                                 class="text-destructive"
-                                @click="router.delete(destroy(item.id).url)"
+                                @click="router.delete(destroy(item.id).url, { data: { ids: item.ids } })"
                             >
                                 <Trash2 class="h-3.5 w-3.5" />
                             </Button>
