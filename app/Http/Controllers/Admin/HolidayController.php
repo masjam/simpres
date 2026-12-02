@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Holiday\CreateHolidayRangeAction;
 use App\Actions\Holiday\SyncIndonesianHolidaysAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\HolidayRangeRequest;
 use App\Http\Requests\Admin\HolidayRequest;
 use App\Http\Requests\Admin\SyncIndonesianHolidaysRequest;
 use App\Models\Holiday;
@@ -59,5 +61,18 @@ class HolidayController extends Controller
 
         return to_route('admin.holidays.index')
             ->with('status', "Berhasil menyinkronkan {$count} hari libur Indonesia tahun {$year}.");
+    }
+
+    public function storeRange(HolidayRangeRequest $request, CreateHolidayRangeAction $action): RedirectResponse
+    {
+        $count = $action->execute(
+            $request->string('start_date')->value(),
+            $request->string('end_date')->value(),
+            $request->string('name')->value(),
+            $request->filled('grade_level') ? $request->integer('grade_level') : null,
+        );
+
+        return to_route('admin.holidays.index')
+            ->with('status', "Berhasil menyimpan {$count} hari libur semester.");
     }
 }

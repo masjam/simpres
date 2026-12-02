@@ -8,7 +8,7 @@ import EmptyState from '@/components/shared/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, index, store, sync } from '@/routes/admin/holidays';
+import { destroy, index, range, store, sync } from '@/routes/admin/holidays';
 
 type HolidayRow = {
     id: number;
@@ -43,6 +43,13 @@ const syncForm = useForm({
     national_only: true,
 });
 
+const rangeForm = useForm({
+    start_date: '',
+    end_date: '',
+    name: '',
+    grade_level: '' as string | number,
+});
+
 const submit = () => {
     form.transform((data) => ({
         ...data,
@@ -52,6 +59,13 @@ const submit = () => {
 
 const submitSync = () => {
     syncForm.post(sync().url);
+};
+
+const submitRange = () => {
+    rangeForm.transform((data) => ({
+        ...data,
+        grade_level: data.grade_level === '' ? null : Number(data.grade_level),
+    })).post(range().url, { onSuccess: () => rangeForm.reset('start_date', 'end_date', 'name') });
 };
 </script>
 
@@ -109,7 +123,7 @@ const submitSync = () => {
 
         <form @submit.prevent="submit" class="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-4 md:items-end">
             <div class="grid gap-1.5">
-                <Label for="date">Tanggal</Label>
+                <Label for="date">Tanggal (1 Hari)</Label>
                 <Input id="date" v-model="form.date" type="date" required />
                 <InputError :message="form.errors.date" />
             </div>
@@ -133,6 +147,40 @@ const submitSync = () => {
             <Button type="submit" :disabled="form.processing">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Hari Libur
+            </Button>
+        </form>
+
+        <form @submit.prevent="submitRange" class="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-5 md:items-end">
+            <div class="grid gap-1.5">
+                <Label for="range_start">Libur Semester: Mulai</Label>
+                <Input id="range_start" v-model="rangeForm.start_date" type="date" required />
+                <InputError :message="rangeForm.errors.start_date" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="range_end">Sampai Tanggal</Label>
+                <Input id="range_end" v-model="rangeForm.end_date" type="date" required />
+                <InputError :message="rangeForm.errors.end_date" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="range_name">Keterangan</Label>
+                <Input id="range_name" v-model="rangeForm.name" placeholder="Contoh: Libur Semester Ganjil" required />
+                <InputError :message="rangeForm.errors.name" />
+            </div>
+            <div class="grid gap-1.5">
+                <Label for="range_grade">Berlaku Untuk</Label>
+                <select
+                    id="range_grade"
+                    v-model="rangeForm.grade_level"
+                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                >
+                    <option value="">Semua Tingkat</option>
+                    <option v-for="g in 6" :key="g" :value="g">Khusus Kelas {{ g }}</option>
+                </select>
+                <InputError :message="rangeForm.errors.grade_level" />
+            </div>
+            <Button type="submit" variant="secondary" :disabled="rangeForm.processing">
+                <Plus class="mr-1.5 h-4 w-4" />
+                Simpan Libur Semester
             </Button>
         </form>
 

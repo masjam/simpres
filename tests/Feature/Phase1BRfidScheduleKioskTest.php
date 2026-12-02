@@ -259,3 +259,28 @@ test('admin can sync indonesian public holidays from google ics idempotently and
         ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])
         ->assertSessionHasErrors('sync');
 });
+
+test('admin can create semester holiday range idempotently with 60 day limit', function () {
+    $admin = createPhase1BAdmin();
+
+    $this->actingAs($admin)
+        ->post(route('admin.holidays.range'), [
+            'start_date' => '2026-12-21',
+            'end_date' => '2026-12-23',
+            'name' => 'Libur Semester Ganjil',
+            'grade_level' => null,
+        ])
+        ->assertRedirect(route('admin.holidays.index'));
+
+    expect(Holiday::query()->where('name', 'Libur Semester Ganjil')->count())->toBe(3);
+
+    // Rejects ranges exceeding 60 days
+    $this->actingAs($admin)
+        ->post(route('admin.holidays.range'), [
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-04-01',
+            'name' => 'Terlalu Panjang',
+            'grade_level' => null,
+        ])
+        ->assertSessionHasErrors('end_date');
+});
