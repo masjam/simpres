@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Plus, Trash2 } from '@lucide/vue';
+import { Plus, RefreshCw, Trash2 } from '@lucide/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -8,7 +8,7 @@ import EmptyState from '@/components/shared/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, index, store } from '@/routes/admin/holidays';
+import { destroy, index, store, sync } from '@/routes/admin/holidays';
 
 type HolidayRow = {
     id: number;
@@ -38,11 +38,20 @@ const form = useForm({
     notes: '',
 });
 
+const syncForm = useForm({
+    year: new Date().getFullYear(),
+    national_only: true,
+});
+
 const submit = () => {
     form.transform((data) => ({
         ...data,
         grade_level: data.grade_level === '' ? null : Number(data.grade_level),
     })).post(store().url, { onSuccess: () => form.reset('date', 'name', 'notes') });
+};
+
+const submitSync = () => {
+    syncForm.post(sync().url);
 };
 </script>
 
@@ -52,7 +61,7 @@ const submit = () => {
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <Heading
             title="Hari Libur"
-            description="Hari Sabtu libur secara default. Tambahkan hari libur nasional, cuti bersama, atau libur per tingkat kelas."
+            description="Hari Sabtu libur secara default. Tambahkan hari libur manual atau sinkronkan kalender libur nasional Indonesia."
         />
 
         <div
@@ -61,6 +70,42 @@ const submit = () => {
         >
             {{ flashStatus }}
         </div>
+
+        <form
+            @submit.prevent="submitSync"
+            class="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-border bg-card p-4"
+        >
+            <div class="space-y-1">
+                <h2 class="text-sm font-semibold text-foreground">Sinkronisasi Kalender Libur Indonesia</h2>
+                <p class="text-xs text-muted-foreground">
+                    Mengambil daftar hari libur nasional Indonesia secara otomatis untuk semua tingkat kelas.
+                </p>
+                <InputError :message="(syncForm.errors as Record<string, string>).sync" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="grid gap-1">
+                    <Label for="sync_year" class="text-xs">Tahun</Label>
+                    <Input
+                        id="sync_year"
+                        v-model.number="syncForm.year"
+                        type="number"
+                        min="2020"
+                        max="2050"
+                        class="w-28"
+                        required
+                    />
+                </div>
+                <label class="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+                    <input v-model="syncForm.national_only" type="checkbox" class="h-4 w-4" />
+                    Hanya libur nasional
+                </label>
+                <Button type="submit" variant="outline" class="mt-4" :disabled="syncForm.processing">
+                    <RefreshCw class="mr-1.5 h-4 w-4" :class="{ 'animate-spin': syncForm.processing }" />
+                    Sinkronkan
+                </Button>
+            </div>
+        </form>
 
         <form @submit.prevent="submit" class="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-4 md:items-end">
             <div class="grid gap-1.5">
@@ -94,7 +139,7 @@ const submit = () => {
         <EmptyState
             v-if="holidays.data.length === 0"
             title="Belum ada hari libur tambahan"
-            description="Tambahkan daftar hari libur di luar hari Sabtu dan Minggu."
+            description="Tambahkan daftar hari libur di luar hari Sabtu dan Minggu atau klik Sinkronkan."
         />
 
         <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
@@ -104,6 +149,7 @@ const submit = () => {
                         <th class="px-4 py-3 font-medium">Tanggal</th>
                         <th class="px-4 py-3 font-medium">Keterangan</th>
                         <th class="px-4 py-3 font-medium">Cakupan</th>
+                        <th class="px-4 py-3 font-medium">Sumber</th>
                         <th class="px-4 py-3 text-right font-medium">Aksi</th>
                     </tr>
                 </thead>
@@ -112,6 +158,7 @@ const submit = () => {
                         <td class="px-4 py-3 font-mono text-xs">{{ item.date.slice(0, 10) }}</td>
                         <td class="px-4 py-3 font-medium">{{ item.name }}</td>
                         <td class="px-4 py-3">{{ item.grade_level ? `Kelas ${item.grade_level}` : 'Semua Tingkat' }}</td>
+                        <td class="px-4 py-3 text-xs text-muted-foreground">{{ item.notes ?? 'Manual' }}</td>
                         <td class="px-4 py-3 text-right">
                             <Button
                                 size="sm"

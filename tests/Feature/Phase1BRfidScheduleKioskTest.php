@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
@@ -188,4 +189,40 @@ test('kiosk device can be paired once, access kiosk route, and be revoked by adm
     $this->withUnencryptedCookie('kiosk_device_token', $tokenCookie->getValue())
         ->get(route('kiosk.index'))
         ->assertRedirect(route('kiosk.pair'));
+});
+
+test('admin can sync indonesian public holidays idempotently and handle api failure', function () {
+    $admin = createPhase1BAdmin();
+
+    Http::fake([
+        'https://api-harilibur.vercel.app/api*' => Http::sequence()
+            ->push([
+                ['holiday_date' => '2026-08-17', 'holiday_name' => 'Hari Kemerdekaan RI', 'is_national_holiday' => true],
+                ['holiday_date' => '2026-08-18', 'holiday_name' => 'Cuti Bersama', 'is_national_holiday' => false],
+            ], 200)
+            ->push([
+                ['holiday_date' => '2026-08-17', 'holiday_name' => 'Hari Kemerdekaan Republik Indonesia', 'is_national_holiday' => true],
+            ], 200)
+            ->push([], 503),
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])
+        ->assertRedirect(route('admin.holidays.index'));
+
+    expect(Holiday::query()->whereDate('date', '2026-08-17')->whereNull('grade_level')->count())->toBe(1)
+        ->and(Holiday::query()->whereDate('date', '2026-08-18')->exists())->toBeFalse();
+
+    // Second sync updates without creating duplicates
+    $this->actingAs($admin)
+        ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])
+        ->assertRedirect(route('admin.holidays.index'));
+
+    expect(Holiday::query()->whereDate('date', '2026-08-17')->count())->toBe(1)
+        ->and(Holiday::query()->whereDate('date', '2026-08-17')->value('name'))->toBe('Hari Kemerdekaan Republik Indonesia');
+
+    // Failed external API returns validation error
+    $this->actingAs($admin)
+        ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])
+        ->assertSessionHasErrors('sync');
 });

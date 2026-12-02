@@ -46,6 +46,7 @@ Route::middleware(['auth', 'two_factor.admin', 'role:admin'])
 
         Route::resource('schedules', AttendanceScheduleController::class)->only(['index', 'store', 'destroy']);
         Route::resource('special-schedules', SpecialScheduleController::class)->except(['create', 'show', 'edit']);
+        Route::post('holidays/sync', [HolidayController::class, 'sync'])->name('holidays.sync');
         Route::resource('holidays', HolidayController::class)->except(['create', 'show', 'edit']);
 
         Route::post('kiosk-devices/{kiosk_device}/regenerate-token', [KioskDeviceController::class, 'regenerateToken'])

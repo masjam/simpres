@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Holiday\SyncIndonesianHolidaysAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HolidayRequest;
+use App\Http\Requests\Admin\SyncIndonesianHolidaysRequest;
 use App\Models\Holiday;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -46,5 +48,16 @@ class HolidayController extends Controller
 
         return to_route('admin.holidays.index')
             ->with('status', 'Hari libur berhasil dihapus.');
+    }
+
+    public function sync(SyncIndonesianHolidaysRequest $request, SyncIndonesianHolidaysAction $action): RedirectResponse
+    {
+        $year = $request->integer('year');
+        $nationalOnly = $request->boolean('national_only', true);
+
+        $count = $action->execute($year, $nationalOnly);
+
+        return to_route('admin.holidays.index')
+            ->with('status', "Berhasil menyinkronkan {$count} hari libur Indonesia tahun {$year}.");
     }
 }
