@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { LayoutGrid } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import {
+    ArrowUpCircle,
+    CalendarDays,
+    CalendarRange,
+    FileSpreadsheet,
+    GraduationCap,
+    LayoutGrid,
+    School,
+    Users,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -14,15 +24,70 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as academicYearsIndex } from '@/routes/admin/academic-years';
+import { index as classroomsIndex } from '@/routes/admin/classrooms';
+import { index as semestersIndex } from '@/routes/admin/semesters';
+import { index as studentsIndex } from '@/routes/admin/students';
+import { index as studentsImportIndex } from '@/routes/admin/students/import';
+import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
+import { index as teachersIndex } from '@/routes/admin/teachers';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dasbor',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+const page = usePage();
+const roles = computed(() => (page.props.auth as { roles?: string[] }).roles ?? []);
+const isAdmin = computed(() => roles.value.includes('admin'));
+
+const mainNavItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            title: 'Dasbor',
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+    ];
+
+    if (isAdmin.value) {
+        items.push(
+            {
+                title: 'Tahun Ajaran',
+                href: academicYearsIndex(),
+                icon: CalendarRange,
+            },
+            {
+                title: 'Semester',
+                href: semestersIndex(),
+                icon: CalendarDays,
+            },
+            {
+                title: 'Kelas & Rombel',
+                href: classroomsIndex(),
+                icon: School,
+            },
+            {
+                title: 'Guru & Staf',
+                href: teachersIndex(),
+                icon: Users,
+            },
+            {
+                title: 'Data Siswa',
+                href: studentsIndex(),
+                icon: GraduationCap,
+            },
+            {
+                title: 'Impor Siswa',
+                href: studentsImportIndex(),
+                icon: FileSpreadsheet,
+            },
+            {
+                title: 'Kenaikan Kelas',
+                href: studentsPromoteIndex(),
+                icon: ArrowUpCircle,
+            },
+        );
+    }
+
+    return items;
+});
 </script>
 
 <template>
