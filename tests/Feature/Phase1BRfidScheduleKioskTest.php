@@ -191,19 +191,46 @@ test('kiosk device can be paired once, access kiosk route, and be revoked by adm
         ->assertRedirect(route('kiosk.pair'));
 });
 
-test('admin can sync indonesian public holidays idempotently and handle api failure', function () {
+test('admin can sync indonesian public holidays from google ics idempotently and handle api failure', function () {
     $admin = createPhase1BAdmin();
 
+    $icsFirst = implode("\r\n", [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'DTSTART;VALUE=DATE:20260817',
+        'SUMMARY:Hari Kemerdekaan RI',
+        'DESCRIPTION:Hari libur nasional',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'DTSTART;VALUE=DATE:20261024',
+        'SUMMARY:Diwali',
+        'DESCRIPTION:Perayaan\nUntuk menyembunyikan...',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'DTSTART;VALUE=DATE:20250101',
+        'SUMMARY:Tahun Baru 2025',
+        'DESCRIPTION:Hari libur nasional',
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ]);
+
+    $icsSecond = implode("\r\n", [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'DTSTART;VALUE=DATE:20260817',
+        'SUMMARY:Hari Kemerdekaan Republik Indonesia',
+        'DESCRIPTION:Hari libur nasional',
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ]);
+
     Http::fake([
-        'https://api-harilibur.vercel.app/api*' => Http::sequence()
-            ->push([
-                ['holiday_date' => '2026-08-17', 'holiday_name' => 'Hari Kemerdekaan RI', 'is_national_holiday' => true],
-                ['holiday_date' => '2026-08-18', 'holiday_name' => 'Cuti Bersama', 'is_national_holiday' => false],
-            ], 200)
-            ->push([
-                ['holiday_date' => '2026-08-17', 'holiday_name' => 'Hari Kemerdekaan Republik Indonesia', 'is_national_holiday' => true],
-            ], 200)
-            ->push([], 503),
+        'https://calendar.google.com/calendar/ical/*' => Http::sequence()
+            ->push($icsFirst, 200)
+            ->push($icsSecond, 200)
+            ->push('', 503),
     ]);
 
     $this->actingAs($admin)
@@ -211,7 +238,8 @@ test('admin can sync indonesian public holidays idempotently and handle api fail
         ->assertRedirect(route('admin.holidays.index'));
 
     expect(Holiday::query()->whereDate('date', '2026-08-17')->whereNull('grade_level')->count())->toBe(1)
-        ->and(Holiday::query()->whereDate('date', '2026-08-18')->exists())->toBeFalse();
+        ->and(Holiday::query()->whereDate('date', '2026-10-24')->exists())->toBeFalse()
+        ->and(Holiday::query()->whereDate('date', '2025-01-01')->exists())->toBeFalse();
 
     // Second sync updates without creating duplicates
     $this->actingAs($admin)
@@ -221,7 +249,7 @@ test('admin can sync indonesian public holidays idempotently and handle api fail
     expect(Holiday::query()->whereDate('date', '2026-08-17')->count())->toBe(1)
         ->and(Holiday::query()->whereDate('date', '2026-08-17')->value('name'))->toBe('Hari Kemerdekaan Republik Indonesia');
 
-    // Failed external API returns validation error
+    // Failed external feed returns validation error
     $this->actingAs($admin)
         ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])
         ->assertSessionHasErrors('sync');
