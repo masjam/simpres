@@ -8,6 +8,7 @@ use App\Enums\StudentStatus;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -76,5 +77,13 @@ class Student extends Model
     public function activeRfidCard(): HasOne
     {
         return $this->hasOne(RfidCard::class)->where('status', RfidCardStatus::Active->value);
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function parents(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'parent_student')
+            ->withPivot('relationship')
+            ->withTimestamps();
     }
 }

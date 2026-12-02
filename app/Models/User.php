@@ -81,4 +81,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Classroom::class, 'teacher_classroom_assignments')
             ->withTimestamps();
     }
+
+    /** @return BelongsToMany<Student, $this> */
+    public function children(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'parent_student')
+            ->withPivot('relationship')
+            ->withTimestamps();
+    }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Head, Form, Link } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
+import { login as parentLogin } from '@/routes/parent';
 
 defineOptions({
     layout: {
@@ -84,6 +85,13 @@ defineProps<{
                 <Spinner v-if="processing" />
                 Masuk
             </Button>
+
+            <div class="text-center text-sm text-muted-foreground">
+                Orang tua siswa?
+                <Link :href="parentLogin()" class="font-medium text-primary underline">
+                    Masuk Portal Orang Tua
+                </Link>
+            </div>
         </div>
     </Form>
 </template>

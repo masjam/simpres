@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AttendanceScheduleController;
 use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\KioskDeviceController;
+use App\Http\Controllers\Admin\ParentController;
 use App\Http\Controllers\Admin\RfidCardController;
 use App\Http\Controllers\Admin\SemesterController;
 use App\Http\Controllers\Admin\SpecialScheduleController;
@@ -55,4 +56,11 @@ Route::middleware(['auth', 'two_factor.admin', 'role:admin'])
         Route::post('kiosk-devices/{kiosk_device}/revoke', [KioskDeviceController::class, 'revoke'])
             ->name('kiosk-devices.revoke');
         Route::resource('kiosk-devices', KioskDeviceController::class)->only(['index', 'store', 'destroy']);
+
+        Route::get('parents', [ParentController::class, 'index'])->name('parents.index');
+        Route::post('parents/{parent}/reset-pin', [ParentController::class, 'resetPin'])->name('parents.reset-pin');
+        Route::post('students/{student}/activation-code', [ParentController::class, 'issueActivationCode'])
+            ->name('students.activation-code');
+        Route::get('classrooms/{classroom}/activation-codes/export', [ParentController::class, 'exportClassroomCodes'])
+            ->name('classrooms.activation-codes.export');
     });
