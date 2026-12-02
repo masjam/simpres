@@ -249,6 +249,11 @@ test('admin can sync indonesian public holidays from google ics idempotently and
     expect(Holiday::query()->whereDate('date', '2026-08-17')->count())->toBe(1)
         ->and(Holiday::query()->whereDate('date', '2026-08-17')->value('name'))->toBe('Hari Kemerdekaan Republik Indonesia');
 
+    // Serialized Inertia prop preserves Asia/Jakarta date without UTC -1 day shift
+    $indexResponse = $this->actingAs($admin)->get(route('admin.holidays.index'))->assertOk();
+    $holidaysProp = $indexResponse->viewData('page')['props']['holidays']['data'];
+    expect($holidaysProp[0]['date'])->toBe('2026-08-17');
+
     // Failed external feed returns validation error
     $this->actingAs($admin)
         ->post(route('admin.holidays.sync'), ['year' => 2026, 'national_only' => true])

@@ -47,7 +47,7 @@ class Student extends Model
     protected function casts(): array
     {
         return [
-            'birth_date' => 'date',
+            'birth_date' => 'date:Y-m-d',
             'gender' => Gender::class,
             'status' => StudentStatus::class,
             'activation_code_expires_at' => 'datetime',
