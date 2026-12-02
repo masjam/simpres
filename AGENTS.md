@@ -1,0 +1,13 @@
+# Aturan Proyek
+- Baca docs/PRD.md sebelum mengerjakan apa pun.
+- Stack: Laravel 13, PHP 8.3+, starter kit resmi Vue (Vue 3 Composition API, TypeScript, Inertia 3, Tailwind CSS 4, shadcn-vue), MySQL 8.
+- Cek dokumentasi resmi dan kompatibilitas versi sebelum menambah package.
+- Paket yang disarankan: spatie/laravel-permission, spatie/laravel-activitylog, maatwebsite/excel, barryvdh/laravel-dompdf, Laravel Reverb.
+- Controller tipis; logika bisnis di Action/Service. Validasi dengan Form Request. Otorisasi dengan Policy.
+- Status memakai PHP Enum. Waktu memakai zona Asia/Jakarta dan jam server.
+- Antarmuka berbahasa Indonesia. Kode dan nama tabel berbahasa Inggris.
+- Setiap fitur wajib punya test Pest. Jalankan test dan Pint sebelum menyatakan selesai.
+- Hindari N+1; gunakan pagination, index, dan queue untuk ekspor besar.
+- Jangan menjalankan migrate:fresh atau menghapus data tanpa persetujuan saya.
+- Kerjakan hanya fase yang diminta. Buat rencana dulu, tunggu persetujuan.
+- Jika kebutuhan ambigu, tanyakan; jangan mengarang aturan sekolah.
