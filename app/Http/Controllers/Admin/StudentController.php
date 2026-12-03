@@ -30,6 +30,7 @@ class StudentController extends Controller
                 'activeEnrollment.classroom:id,name,grade_level',
                 'activeRfidCard:id,student_id,uid,status',
             ])
+            ->withCount('parents')
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
                 $q->where(fn ($sub) => $sub

@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { exportMethod } from '@/routes/admin/classrooms/activation-codes';
 import { index, resetPin } from '@/routes/admin/parents';
-import { activationCode } from '@/routes/admin/students';
+import { activationCode, index as studentsIndex } from '@/routes/admin/students';
 
 type ChildItem = {
     id: number;
@@ -53,7 +53,10 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Akun Keluarga & Aktivasi', href: index() }],
+        breadcrumbs: [
+            { title: 'Data Siswa', href: studentsIndex() },
+            { title: 'Akun Keluarga & Aktivasi', href: index() },
+        ],
     },
 });
 

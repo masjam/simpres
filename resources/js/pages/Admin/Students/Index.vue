@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { FileSpreadsheet, Pencil, Plus, ScanLine, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Download, FileSpreadsheet, KeyRound, Pencil, Plus, ScanLine, Trash2, UserCheck } from '@lucide/vue';
+import { ref, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
@@ -9,12 +9,21 @@ import EmptyState from '@/components/shared/EmptyState.vue';
 import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { exportMethod as exportActivationCodes } from '@/routes/admin/classrooms/activation-codes';
+import { index as parentsIndex } from '@/routes/admin/parents';
 import { status as rfidStatusRoute } from '@/routes/admin/rfid-cards';
 import { index as rfidBulkIndex } from '@/routes/admin/rfid-cards/bulk';
-import { destroy, index, store, update } from '@/routes/admin/students';
+import { activationCode, destroy, index, store, update } from '@/routes/admin/students';
 import { index as importIndex } from '@/routes/admin/students/import';
 
 type ClassroomOption = { id: number; name: string; grade_level: number };
@@ -29,6 +38,7 @@ type StudentRow = {
     birth_date: string;
     gender: string;
     status: string;
+    parents_count?: number;
     active_enrollment?: { classroom?: { id: number; name: string } | null } | null;
     active_rfid_card?: { id: number; uid: string; status: string } | null;
 };
@@ -46,12 +56,28 @@ defineOptions({
     },
 });
 
+const page = usePage();
 const modalOpen = ref(false);
 const editingId = ref<number | null>(null);
 const editingActiveCardId = ref<number | null>(null);
 const deleteTarget = ref<StudentRow | null>(null);
+const exportCodeModalOpen = ref(false);
+const exportClassroomId = ref<number | string>(props.filters.classroom_id || props.classrooms[0]?.id || '');
+const activationModal = ref<{ student_name: string; nis: string; code: string; expires_at: string } | null>(null);
 const search = ref(props.filters.search ?? '');
 const filterClassroom = ref(props.filters.classroom_id ?? '');
+
+watch(
+    () => page.props.flash as {
+        issued_activation?: { student_name: string; nis: string; code: string; expires_at: string };
+    } | undefined,
+    (flash) => {
+        if (flash?.issued_activation) {
+            activationModal.value = flash.issued_activation;
+        }
+    },
+    { immediate: true },
+);
 
 const form = useForm({
     nis: '',
@@ -170,6 +196,16 @@ const applyFilter = () => {
 
             <div class="flex flex-wrap items-center gap-2">
                 <Button as-child variant="outline">
+                    <Link :href="parentsIndex()">
+                        <UserCheck class="mr-2 h-4 w-4" />
+                        Akun Keluarga
+                    </Link>
+                </Button>
+                <Button v-if="classrooms.length > 0" variant="outline" @click="exportCodeModalOpen = true">
+                    <Download class="mr-2 h-4 w-4" />
+                    Unduh Kode Aktivasi
+                </Button>
+                <Button as-child variant="outline">
                     <Link :href="rfidBulkIndex()">
                         <ScanLine class="mr-2 h-4 w-4" />
                         Daftar Kartu Massal
@@ -204,6 +240,7 @@ const applyFilter = () => {
                         <th class="px-4 py-3 font-medium">Panggilan</th>
                         <th class="px-4 py-3 font-medium">Kelas</th>
                         <th class="px-4 py-3 font-medium">Kartu RFID</th>
+                        <th class="px-4 py-3 font-medium">Akun Keluarga</th>
                         <th class="px-4 py-3 font-medium">L/P</th>
                         <th class="px-4 py-3 font-medium">Status</th>
                         <th class="px-4 py-3 text-right font-medium">Aksi</th>
@@ -219,12 +256,24 @@ const applyFilter = () => {
                             <span v-if="item.active_rfid_card">{{ item.active_rfid_card.uid }}</span>
                             <span v-else class="font-sans text-muted-foreground">Belum ada</span>
                         </td>
+                        <td class="px-4 py-3">
+                            <Badge v-if="(item.parents_count ?? 0) > 0" variant="default">Tertaut</Badge>
+                            <Badge v-else variant="outline">Belum Tertaut</Badge>
+                        </td>
                         <td class="px-4 py-3">{{ item.gender }}</td>
                         <td class="px-4 py-3">
                             <Badge variant="secondary">{{ statusLabel(item.status) }}</Badge>
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-1.5">
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    title="Terbitkan Kode Aktivasi Akun Keluarga"
+                                    @click="router.post(activationCode(item.id).url, {}, { preserveScroll: true })"
+                                >
+                                    <KeyRound class="h-3.5 w-3.5" />
+                                </Button>
                                 <Button size="sm" variant="ghost" @click="openEdit(item)">
                                     <Pencil class="h-3.5 w-3.5" />
                                 </Button>
@@ -350,4 +399,53 @@ const applyFilter = () => {
         @update:open="(val) => { if (!val) deleteTarget = null; }"
         @confirm="confirmDelete"
     />
+
+    <Dialog :open="activationModal !== null" @update:open="(val) => { if (!val) activationModal = null; }">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Kode Aktivasi Sekali Pakai</DialogTitle>
+                <DialogDescription>
+                    Serahkan kode ini kepada orang tua <strong>{{ activationModal?.student_name }}</strong> (NIS {{ activationModal?.nis }}). Berlaku hingga {{ activationModal?.expires_at }}.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 py-4 text-center">
+                <p class="font-mono text-2xl font-bold tracking-widest text-foreground">
+                    {{ activationModal?.code }}
+                </p>
+            </div>
+            <DialogFooter>
+                <Button @click="activationModal = null">Tutup</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog :open="exportCodeModalOpen" @update:open="exportCodeModalOpen = $event">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Unduh Kode Aktivasi per Kelas</DialogTitle>
+                <DialogDescription>
+                    Menerbitkan kode aktivasi baru untuk siswa yang belum menautkan akun keluarga pada kelas terpilih.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="grid gap-1.5">
+                <Label for="export_classroom_id">Pilih Kelas</Label>
+                <select
+                    id="export_classroom_id"
+                    v-model="exportClassroomId"
+                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                >
+                    <option v-for="c in classrooms" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+            </div>
+            <DialogFooter>
+                <Button type="button" variant="outline" @click="exportCodeModalOpen = false">Batal</Button>
+                <Button v-if="exportClassroomId" as-child @click="exportCodeModalOpen = false">
+                    <a :href="exportActivationCodes(Number(exportClassroomId)).url">
+                        <Download class="mr-1.5 h-4 w-4" />
+                        Unduh Excel Kode
+                    </a>
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

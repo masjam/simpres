@@ -11,7 +11,6 @@ import {
     LayoutGrid,
     MonitorSmartphone,
     School,
-    UserCheck,
     UserPlus,
     Users,
 } from '@lucide/vue';
@@ -33,7 +32,6 @@ import { index as academicYearsIndex } from '@/routes/admin/academic-years';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
 import { index as holidaysIndex } from '@/routes/admin/holidays';
 import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
-import { index as parentsIndex } from '@/routes/admin/parents';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
 import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules';
@@ -69,7 +67,6 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
             { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
             { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
-            { title: 'Akun Keluarga', href: parentsIndex(), icon: UserCheck },
         );
     }
 
