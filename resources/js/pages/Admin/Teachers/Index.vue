@@ -128,10 +128,13 @@ const applySearch = () => {
         <Heading title="Guru & Staf" description="Kelola akun guru, wali kelas, guru piket, BK, dan penugasan kelas" />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
-                <Input v-model="search" class="w-56 sm:w-64" placeholder="Cari nama atau email..." />
-                <Button type="submit" variant="outline">Cari</Button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
+                    <Input v-model="search" class="w-52 sm:w-60" placeholder="Cari nama atau email..." />
+                    <Button type="submit" variant="outline">Cari</Button>
+                </form>
+                <PaginationControls v-if="teachers.data.length > 0" :paginator="teachers" compact />
+            </div>
 
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
@@ -146,7 +149,6 @@ const applySearch = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="teachers" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

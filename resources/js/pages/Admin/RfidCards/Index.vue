@@ -97,10 +97,13 @@ const applySearch = () => {
         />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
-                <Input v-model="search" class="w-56 sm:w-64" placeholder="Cari UID, NIS, atau nama siswa..." />
-                <Button type="submit" variant="outline">Cari</Button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
+                    <Input v-model="search" class="w-52 sm:w-60" placeholder="Cari UID, NIS, atau nama siswa..." />
+                    <Button type="submit" variant="outline">Cari</Button>
+                </form>
+                <PaginationControls v-if="cards.data.length > 0" :paginator="cards" compact />
+            </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <Button as-child variant="outline">
@@ -123,7 +126,6 @@ const applySearch = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="cards" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

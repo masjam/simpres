@@ -126,17 +126,20 @@ const applyFilter = () => {
         <Heading title="Data Siswa" description="Kelola data induk siswa, nama panggilan, dan penempatan kelas" />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
-                <Input v-model="search" class="w-56 sm:w-64" placeholder="Cari nama, NIS, atau NISN..." />
-                <select
-                    v-model="filterClassroom"
-                    class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
-                >
-                    <option value="">Semua Kelas</option>
-                    <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-                </select>
-                <Button type="submit" variant="outline">Filter</Button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
+                    <Input v-model="search" class="w-52 sm:w-60" placeholder="Cari nama, NIS, atau NISN..." />
+                    <select
+                        v-model="filterClassroom"
+                        class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                    >
+                        <option value="">Semua Kelas</option>
+                        <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+                    </select>
+                    <Button type="submit" variant="outline">Filter</Button>
+                </form>
+                <PaginationControls v-if="students.data.length > 0" :paginator="students" compact />
+            </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <Button as-child variant="outline">
@@ -159,7 +162,6 @@ const applyFilter = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="students" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

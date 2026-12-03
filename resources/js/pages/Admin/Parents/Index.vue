@@ -131,10 +131,13 @@ const applySearch = () => {
         <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-sm font-semibold">Daftar Akun Keluarga Aktif</h2>
-                <form @submit.prevent="applySearch" class="flex gap-2">
-                    <Input v-model="search" placeholder="Cari nama orang tua atau NIS anak..." class="w-64" />
-                    <Button type="submit" variant="outline">Cari</Button>
-                </form>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form @submit.prevent="applySearch" class="flex gap-2">
+                        <Input v-model="search" placeholder="Cari nama orang tua atau NIS anak..." class="w-64" />
+                        <Button type="submit" variant="outline">Cari</Button>
+                    </form>
+                    <PaginationControls v-if="parents.data.length > 0" :paginator="parents" compact />
+                </div>
             </div>
 
             <EmptyState
@@ -144,7 +147,6 @@ const applySearch = () => {
             />
 
             <template v-else>
-                <PaginationControls :paginator="parents" />
                 <div class="overflow-x-auto rounded-xl border border-border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-border bg-muted/40 text-muted-foreground">
@@ -187,13 +189,16 @@ const applySearch = () => {
         </div>
 
         <div class="space-y-3">
-            <h2 class="text-sm font-semibold">Siswa Belum Terhubung ke Akun Keluarga</h2>
-            <PaginationControls
-                v-if="unlinkedStudents.data.length > 0"
-                :paginator="unlinkedStudents"
-                per-page-param="unlinked_per_page"
-                page-param="unlinked_page"
-            />
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-sm font-semibold">Siswa Belum Terhubung ke Akun Keluarga</h2>
+                <PaginationControls
+                    v-if="unlinkedStudents.data.length > 0"
+                    :paginator="unlinkedStudents"
+                    per-page-param="unlinked_per_page"
+                    page-param="unlinked_page"
+                    compact
+                />
+            </div>
             <div v-if="unlinkedStudents.data.length > 0" class="overflow-x-auto rounded-xl border border-border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-border bg-muted/40 text-muted-foreground">
