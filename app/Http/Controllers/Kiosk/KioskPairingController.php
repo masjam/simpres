@@ -44,6 +44,7 @@ class KioskPairingController extends Controller
                 'name' => $device->name,
                 'location' => $device->location,
             ],
+            'isLocalEnv' => app()->isLocal(),
         ]);
     }
 }
