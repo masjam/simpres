@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Picket\PicketCoachingController;
 use App\Http\Controllers\Picket\PicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,4 +16,8 @@ Route::middleware(['auth', 'two_factor.admin', 'role:picket_teacher|admin'])
             ->name('attendance.confirm-early-leave');
         Route::patch('attendance/{attendance}/confirm-not-checked-in', [PicketController::class, 'confirmNotCheckedIn'])
             ->name('attendance.confirm-not-checked-in');
+
+        Route::get('coachings', [PicketCoachingController::class, 'index'])->name('coachings.index');
+        Route::post('coachings', [PicketCoachingController::class, 'store'])->name('coachings.store');
+        Route::patch('coachings/{coaching}', [PicketCoachingController::class, 'update'])->name('coachings.update');
     });

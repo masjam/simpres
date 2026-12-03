@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\AttendanceScheduleController;
 use App\Http\Controllers\Admin\ClassroomController;
+use App\Http\Controllers\Admin\CoachingRuleController;
+use App\Http\Controllers\Admin\CoachingTypeController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\KioskDeviceController;
 use App\Http\Controllers\Admin\ParentController;
@@ -47,6 +49,8 @@ Route::middleware(['auth', 'two_factor.admin', 'role:admin'])
 
         Route::resource('schedules', AttendanceScheduleController::class)->only(['index', 'store', 'destroy']);
         Route::resource('special-schedules', SpecialScheduleController::class)->except(['create', 'show', 'edit']);
+        Route::resource('coaching-types', CoachingTypeController::class)->except(['create', 'show', 'edit']);
+        Route::resource('coaching-rules', CoachingRuleController::class)->except(['create', 'show', 'edit']);
         Route::post('holidays/sync', [HolidayController::class, 'sync'])->name('holidays.sync');
         Route::post('holidays/range', [HolidayController::class, 'storeRange'])->name('holidays.range');
         Route::resource('holidays', HolidayController::class)->except(['create', 'show', 'edit']);

@@ -9,10 +9,13 @@ import {
     ClipboardCheck,
     Clock,
     GraduationCap,
+    HeartHandshake,
     LayoutGrid,
+    ListChecks,
     MonitorSmartphone,
     Radar,
     School,
+    SlidersHorizontal,
     UserPlus,
     Users,
 } from '@lucide/vue';
@@ -32,6 +35,8 @@ import {
 import { dashboard } from '@/routes';
 import { index as academicYearsIndex } from '@/routes/admin/academic-years';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
+import { index as coachingRulesIndex } from '@/routes/admin/coaching-rules';
+import { index as coachingTypesIndex } from '@/routes/admin/coaching-types';
 import { index as holidaysIndex } from '@/routes/admin/holidays';
 import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
@@ -40,10 +45,12 @@ import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules
 import { index as studentsIndex } from '@/routes/admin/students';
 import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
 import { index as teachersIndex } from '@/routes/admin/teachers';
+import { coachings as counselingCoachings, lateStudents as counselingLateStudents } from '@/routes/counseling';
 import { index as homeroomAttendanceIndex } from '@/routes/homeroom/attendance';
 import { index as homeroomStudentsIndex } from '@/routes/homeroom/students';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
 import { today as picketToday } from '@/routes/picket';
+import { index as picketCoachingsIndex } from '@/routes/picket/coachings';
 import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
 import type { NavItem } from '@/types';
 
@@ -53,6 +60,7 @@ const isAdmin = computed(() => roles.value.includes('admin'));
 const isHomeroom = computed(() => roles.value.includes('homeroom_teacher'));
 const isTeacher = computed(() => roles.value.includes('teacher'));
 const isPicket = computed(() => roles.value.includes('picket_teacher'));
+const isCounselor = computed(() => roles.value.includes('counselor'));
 const isParent = computed(() => roles.value.includes('parent'));
 
 const mainNavItems = computed<NavItem[]>(() => {
@@ -75,8 +83,11 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
             { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
             { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
+            { title: 'Jenis Pembinaan', href: coachingTypesIndex(), icon: ListChecks },
+            { title: 'Aturan Pembinaan', href: coachingRulesIndex(), icon: SlidersHorizontal },
             { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+            { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
         );
     }
 
@@ -96,6 +107,14 @@ const mainNavItems = computed<NavItem[]>(() => {
     if (isPicket.value && !isAdmin.value) {
         items.push(
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+            { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
+        );
+    }
+
+    if (isCounselor.value || isAdmin.value) {
+        items.push(
+            { title: 'Siswa Terlambat (BK)', href: counselingLateStudents(), icon: Clock },
+            { title: 'Riwayat Pembinaan (BK)', href: counselingCoachings(), icon: HeartHandshake },
         );
     }
 
