@@ -103,7 +103,9 @@ const confirmDelete = () => {
             description="Tambahkan semester setelah tahun ajaran dibuat."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+        <template v-else>
+            <PaginationControls :paginator="semesters" />
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
@@ -153,9 +155,10 @@ const confirmDelete = () => {
                     </tr>
                 </tbody>
             </table>
-        </div>
+            </div>
 
-        <PaginationControls v-if="semesters.data.length > 0" :paginator="semesters" />
+            <PaginationControls :paginator="semesters" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

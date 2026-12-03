@@ -119,7 +119,9 @@ const confirmDelete = () => {
             description="Tambahkan jadwal khusus bila ada perubahan jam sekolah pada tanggal tertentu."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+        <template v-else>
+            <PaginationControls :paginator="specialSchedules" />
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
@@ -151,9 +153,10 @@ const confirmDelete = () => {
                     </tr>
                 </tbody>
             </table>
-        </div>
+            </div>
 
-        <PaginationControls v-if="specialSchedules.data.length > 0" :paginator="specialSchedules" />
+            <PaginationControls :paginator="specialSchedules" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

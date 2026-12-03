@@ -143,7 +143,9 @@ const applySearch = () => {
                 description="Akun keluarga akan muncul setelah orang tua melakukan aktivasi di /parent-activate."
             />
 
-            <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+            <template v-else>
+                <PaginationControls :paginator="parents" />
+                <div class="overflow-x-auto rounded-xl border border-border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                         <tr>
@@ -178,13 +180,20 @@ const applySearch = () => {
                         </tr>
                     </tbody>
                 </table>
-            </div>
+                </div>
 
-            <PaginationControls v-if="parents.data.length > 0" :paginator="parents" />
+                <PaginationControls :paginator="parents" />
+            </template>
         </div>
 
         <div class="space-y-3">
             <h2 class="text-sm font-semibold">Siswa Belum Terhubung ke Akun Keluarga</h2>
+            <PaginationControls
+                v-if="unlinkedStudents.data.length > 0"
+                :paginator="unlinkedStudents"
+                per-page-param="unlinked_per_page"
+                page-param="unlinked_page"
+            />
             <div v-if="unlinkedStudents.data.length > 0" class="overflow-x-auto rounded-xl border border-border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-border bg-muted/40 text-muted-foreground">

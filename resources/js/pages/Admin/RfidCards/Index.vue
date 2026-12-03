@@ -121,7 +121,9 @@ const applySearch = () => {
             description="Daftarkan kartu RFID 10 digit melalui tombol Daftarkan Kartu atau Pendaftaran Massal."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+        <template v-else>
+            <PaginationControls :paginator="cards" />
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
@@ -163,9 +165,10 @@ const applySearch = () => {
                     </tr>
                 </tbody>
             </table>
-        </div>
+            </div>
 
-        <PaginationControls v-if="cards.data.length > 0" :paginator="cards" />
+            <PaginationControls :paginator="cards" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

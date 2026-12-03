@@ -144,7 +144,9 @@ const applySearch = () => {
             description="Tambahkan akun guru atau staf melalui tombol Tambah Guru / Staf."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+        <template v-else>
+            <PaginationControls :paginator="teachers" />
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
@@ -194,9 +196,10 @@ const applySearch = () => {
                     </tr>
                 </tbody>
             </table>
-        </div>
+            </div>
 
-        <PaginationControls v-if="teachers.data.length > 0" :paginator="teachers" />
+            <PaginationControls :paginator="teachers" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

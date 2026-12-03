@@ -157,7 +157,9 @@ const applyFilter = () => {
             description="Tambahkan siswa melalui tombol Tambah Siswa atau Impor Excel Siswa."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
+        <template v-else>
+            <PaginationControls :paginator="students" />
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                     <tr>
@@ -193,9 +195,10 @@ const applyFilter = () => {
                     </tr>
                 </tbody>
             </table>
-        </div>
+            </div>
 
-        <PaginationControls v-if="students.data.length > 0" :paginator="students" />
+            <PaginationControls :paginator="students" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">
