@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -9,7 +10,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth', 'two_factor.admin'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 
 require __DIR__.'/settings.php';
@@ -18,5 +19,6 @@ require __DIR__.'/homeroom.php';
 require __DIR__.'/teacher.php';
 require __DIR__.'/picket.php';
 require __DIR__.'/counseling.php';
+require __DIR__.'/reports.php';
 require __DIR__.'/kiosk.php';
 require __DIR__.'/parent.php';

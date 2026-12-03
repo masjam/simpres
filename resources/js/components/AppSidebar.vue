@@ -2,12 +2,14 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowUpCircle,
+    BarChart3,
     CalendarCheck2,
     CalendarDays,
     CalendarOff,
     CalendarRange,
     ClipboardCheck,
     Clock,
+    FileSpreadsheet,
     GraduationCap,
     HeartHandshake,
     LayoutGrid,
@@ -51,12 +53,14 @@ import { index as homeroomStudentsIndex } from '@/routes/homeroom/students';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
 import { today as picketToday } from '@/routes/picket';
 import { index as picketCoachingsIndex } from '@/routes/picket/coachings';
+import { coaching as coachingReport, daily as dailyReport, lateHistory as lateHistoryReport, monthly as monthlyReport } from '@/routes/reports';
 import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
 import type { NavItem } from '@/types';
 
 const page = usePage();
 const roles = computed(() => (page.props.auth as { roles?: string[] }).roles ?? []);
 const isAdmin = computed(() => roles.value.includes('admin'));
+const isPrincipal = computed(() => roles.value.includes('principal'));
 const isHomeroom = computed(() => roles.value.includes('homeroom_teacher'));
 const isTeacher = computed(() => roles.value.includes('teacher'));
 const isPicket = computed(() => roles.value.includes('picket_teacher'));
@@ -115,6 +119,20 @@ const mainNavItems = computed<NavItem[]>(() => {
         items.push(
             { title: 'Siswa Terlambat (BK)', href: counselingLateStudents(), icon: Clock },
             { title: 'Riwayat Pembinaan (BK)', href: counselingCoachings(), icon: HeartHandshake },
+        );
+    }
+
+    if (isAdmin.value || isPrincipal.value || isHomeroom.value) {
+        items.push(
+            { title: 'Laporan Harian', href: dailyReport(), icon: FileSpreadsheet },
+            { title: 'Matriks Bulanan', href: monthlyReport(), icon: BarChart3 },
+            { title: 'Riwayat Terlambat', href: lateHistoryReport(), icon: Clock },
+        );
+    }
+
+    if (isAdmin.value || isPrincipal.value || isPicket.value || isCounselor.value) {
+        items.push(
+            { title: 'Rekap Pembinaan', href: coachingReport(), icon: HeartHandshake },
         );
     }
 
