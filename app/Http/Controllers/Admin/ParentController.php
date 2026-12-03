@@ -24,7 +24,7 @@ class ParentController extends Controller
     {
         abort_unless($request->user()?->hasRole(UserRole::Admin->value), 403);
 
-        $parents = User::query()
+        $parentsQuery = User::query()
             ->role(UserRole::Parent->value)
             ->with(['children:id,nis,name', 'children.activeEnrollment.classroom:id,name'])
             ->when($request->filled('search'), function ($q) use ($request) {
@@ -34,9 +34,9 @@ class ParentController extends Controller
                     ->orWhere('phone', 'like', $search)
                     ->orWhereHas('children', fn ($c) => $c->where('name', 'like', $search)->orWhere('nis', 'like', $search)));
             })
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $parents = $this->paginateWithPerPage($parentsQuery, $request, 15);
 
         $activeYearId = AcademicYear::query()->where('is_active', true)->value('id');
         $classrooms = $activeYearId
@@ -47,12 +47,19 @@ class ParentController extends Controller
                 ->get(['id', 'name'])
             : collect();
 
-        $unlinkedStudents = Student::query()
+        $unlinkedQuery = Student::query()
             ->whereDoesntHave('parents')
             ->with('activeEnrollment.classroom:id,name')
-            ->orderBy('name')
-            ->paginate(20, ['id', 'nis', 'name', 'activation_code_expires_at'], 'unlinked_page')
-            ->withQueryString();
+            ->orderBy('name');
+
+        $unlinkedStudents = $this->paginateWithPerPage(
+            $unlinkedQuery,
+            $request,
+            15,
+            'unlinked_per_page',
+            'unlinked_page',
+            ['id', 'nis', 'name', 'activation_code_expires_at'],
+        );
 
         return Inertia::render('Admin/Parents/Index', [
             'parents' => $parents,

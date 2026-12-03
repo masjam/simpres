@@ -209,3 +209,17 @@ test('admin can bulk promote and bulk graduate students', function () {
     expect($student2->refresh()->status)->toBe(StudentStatus::Graduated)
         ->and($student2->activeEnrollment()->first())->toBeNull();
 });
+
+test('students index supports selectable per_page including 10 and all', function () {
+    $admin = createVerifiedAdmin();
+    Student::factory()->count(14)->create();
+
+    $res10 = $this->actingAs($admin)->get(route('admin.students.index', ['per_page' => 10]))->assertOk();
+    $prop10 = $res10->viewData('page')['props']['students'];
+    expect($prop10['per_page'])->toBe(10)
+        ->and($prop10['data'])->toHaveCount(10);
+
+    $resAll = $this->actingAs($admin)->get(route('admin.students.index', ['per_page' => 'all']))->assertOk();
+    $propAll = $resAll->viewData('page')['props']['students'];
+    expect($propAll['data'])->toHaveCount(14);
+});

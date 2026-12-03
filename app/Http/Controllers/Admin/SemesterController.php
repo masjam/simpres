@@ -8,20 +8,22 @@ use App\Http\Requests\Admin\SemesterRequest;
 use App\Models\AcademicYear;
 use App\Models\Semester;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SemesterController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', Semester::class);
 
+        $query = Semester::query()
+            ->with('academicYear:id,name,is_active')
+            ->orderByDesc('start_date');
+
         return Inertia::render('Admin/Semesters/Index', [
-            'semesters' => Semester::query()
-                ->with('academicYear:id,name,is_active')
-                ->orderByDesc('start_date')
-                ->paginate(15),
+            'semesters' => $this->paginateWithPerPage($query, $request, 15),
             'academicYears' => AcademicYear::query()
                 ->orderByDesc('start_date')
                 ->get(['id', 'name', 'is_active']),

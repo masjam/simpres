@@ -24,7 +24,7 @@ class StudentController extends Controller
 
         $activeYearId = AcademicYear::query()->where('is_active', true)->value('id');
 
-        $students = Student::query()
+        $studentsQuery = Student::query()
             ->with(['activeEnrollment.classroom:id,name,grade_level'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
@@ -37,9 +37,9 @@ class StudentController extends Controller
                 $q->whereHas('activeEnrollment', fn ($e) => $e->where('classroom_id', $request->integer('classroom_id')));
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $students = $this->paginateWithPerPage($studentsQuery, $request, 15);
 
         $classrooms = $activeYearId
             ? Classroom::query()

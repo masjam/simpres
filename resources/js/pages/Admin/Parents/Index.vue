@@ -211,7 +211,12 @@ const applySearch = () => {
                 </table>
             </div>
 
-            <PaginationControls v-if="unlinkedStudents.data.length > 0" :paginator="unlinkedStudents" />
+            <PaginationControls
+                v-if="unlinkedStudents.data.length > 0"
+                :paginator="unlinkedStudents"
+                per-page-param="unlinked_per_page"
+                page-param="unlinked_page"
+            />
         </div>
     </div>
 

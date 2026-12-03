@@ -28,16 +28,16 @@ class TeacherController extends Controller
             UserRole::Principal->value,
         ];
 
-        $teachers = User::query()
+        $teachersQuery = User::query()
             ->role($staffRoles)
             ->with(['roles:id,name', 'assignedClassrooms:id,name,grade_level'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
                 $q->where(fn ($sub) => $sub->where('name', 'like', $search)->orWhere('email', 'like', $search));
             })
-            ->orderBy('name')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $teachers = $this->paginateWithPerPage($teachersQuery, $request, 15);
 
         $activeYearId = AcademicYear::query()->where('is_active', true)->value('id');
 

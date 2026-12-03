@@ -22,14 +22,14 @@ class ClassroomController extends Controller
         $academicYearId = $request->integer('academic_year_id')
             ?: AcademicYear::query()->where('is_active', true)->value('id');
 
-        $classrooms = Classroom::query()
+        $classroomsQuery = Classroom::query()
             ->with(['academicYear:id,name', 'homeroomTeacher:id,name'])
             ->withCount(['enrollments' => fn ($q) => $q->where('is_active', true)])
             ->when($academicYearId, fn ($q) => $q->where('academic_year_id', $academicYearId))
             ->orderBy('grade_level')
-            ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderBy('name');
+
+        $classrooms = $this->paginateWithPerPage($classroomsQuery, $request, 15);
 
         $teachers = User::query()
             ->role([UserRole::HomeroomTeacher->value, UserRole::Teacher->value])

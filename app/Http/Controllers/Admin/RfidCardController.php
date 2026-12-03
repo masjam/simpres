@@ -24,7 +24,7 @@ class RfidCardController extends Controller
     {
         $this->authorize('viewAny', RfidCard::class);
 
-        $cards = RfidCard::query()
+        $cardsQuery = RfidCard::query()
             ->with(['student:id,nis,name', 'student.activeEnrollment.classroom:id,name'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
@@ -33,9 +33,9 @@ class RfidCardController extends Controller
                     ->orWhereHas('student', fn ($s) => $s->where('name', 'like', $search)->orWhere('nis', 'like', $search)));
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->latest('id')
-            ->paginate(20)
-            ->withQueryString();
+            ->latest('id');
+
+        $cards = $this->paginateWithPerPage($cardsQuery, $request, 15);
 
         $students = Student::query()
             ->where('status', StudentStatus::Active->value)
