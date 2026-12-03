@@ -14,5 +14,8 @@ Route::middleware(['auth', 'two_factor.admin'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
+require __DIR__.'/homeroom.php';
+require __DIR__.'/teacher.php';
+require __DIR__.'/picket.php';
 require __DIR__.'/kiosk.php';
 require __DIR__.'/parent.php';

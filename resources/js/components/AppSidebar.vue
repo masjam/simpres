@@ -6,10 +6,12 @@ import {
     CalendarDays,
     CalendarOff,
     CalendarRange,
+    ClipboardCheck,
     Clock,
     GraduationCap,
     LayoutGrid,
     MonitorSmartphone,
+    Radar,
     School,
     UserPlus,
     Users,
@@ -38,12 +40,19 @@ import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules
 import { index as studentsIndex } from '@/routes/admin/students';
 import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
 import { index as teachersIndex } from '@/routes/admin/teachers';
+import { index as homeroomAttendanceIndex } from '@/routes/homeroom/attendance';
+import { index as homeroomStudentsIndex } from '@/routes/homeroom/students';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
+import { today as picketToday } from '@/routes/picket';
+import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
 import type { NavItem } from '@/types';
 
 const page = usePage();
 const roles = computed(() => (page.props.auth as { roles?: string[] }).roles ?? []);
 const isAdmin = computed(() => roles.value.includes('admin'));
+const isHomeroom = computed(() => roles.value.includes('homeroom_teacher'));
+const isTeacher = computed(() => roles.value.includes('teacher'));
+const isPicket = computed(() => roles.value.includes('picket_teacher'));
 const isParent = computed(() => roles.value.includes('parent'));
 
 const mainNavItems = computed<NavItem[]>(() => {
@@ -67,6 +76,26 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
             { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
             { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
+            { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+        );
+    }
+
+    if (isHomeroom.value) {
+        items.push(
+            { title: 'Siswa Kelas Saya', href: homeroomStudentsIndex(), icon: GraduationCap },
+            { title: 'Presensi Kelas', href: homeroomAttendanceIndex(), icon: ClipboardCheck },
+        );
+    }
+
+    if (isTeacher.value) {
+        items.push(
+            { title: 'Kelas Ditugaskan', href: teacherAttendanceIndex(), icon: ClipboardCheck },
+        );
+    }
+
+    if (isPicket.value && !isAdmin.value) {
+        items.push(
+            { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
         );
     }
 
