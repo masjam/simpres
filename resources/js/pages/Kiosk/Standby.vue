@@ -78,6 +78,8 @@ const mode = ref<'auto' | 'in' | 'out'>('auto');
 const rfidInput = ref('');
 const rfidInputRef = ref<HTMLInputElement | null>(null);
 const processingTap = ref(false);
+let globalKeyBuffer = '';
+let globalKeyTimer: ReturnType<typeof setTimeout> | null = null;
 const students = ref<BootstrapStudent[]>([]);
 const schedules = ref<BootstrapSchedule[]>([]);
 const specialSchedules = ref<BootstrapSpecialSchedule[]>([]);
@@ -365,6 +367,18 @@ const resolveTone = (data: TapResponse): 'success' | 'warning' | 'error' => {
     return 'success';
 };
 
+const generateUuid = (): string => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+    });
+};
+
 const processTap = async (rawUid: string) => {
     const uid = rawUid.trim();
     if (!uid || processingTap.value) {
@@ -373,8 +387,9 @@ const processTap = async (rawUid: string) => {
 
     processingTap.value = true;
     rfidInput.value = '';
+    globalKeyBuffer = '';
 
-    const uuid = crypto.randomUUID();
+    const uuid = generateUuid();
     const tappedAt = new Date(Date.now() + clockOffsetMs.value).toISOString();
     const { blob, previewUrl } = await capturePhotoBlob();
 
@@ -406,7 +421,23 @@ const processTap = async (rawUid: string) => {
         }
 
         if (!res.ok) {
-            playError();
+            const errBody = await res.json().catch(() => ({}));
+            showTapResultCard({
+                uuid,
+                result: 'error',
+                result_label: res.status === 401 ? 'Perangkat Belum Terotorisasi' : 'Tap Gagal',
+                message:
+                    errBody.message ??
+                    (res.status === 401
+                        ? 'Token perangkat kiosk tidak valid atau telah dicabut. Silakan pairing ulang.'
+                        : `Gagal memproses tap (HTTP ${res.status}).`),
+                warning: false,
+                tapped_at: tappedAt,
+                student: null,
+                attendance: null,
+                photoUrl: previewUrl,
+                tone: 'error',
+            });
             return;
         }
 
@@ -502,9 +533,40 @@ const handleOffline = () => {
     isOnline.value = false;
 };
 
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+    if (pinModalOpen.value || simModalOpen.value) {
+        return;
+    }
+
+    if (document.activeElement === rfidInputRef.value) {
+        return;
+    }
+
+    if (e.key === 'Enter') {
+        if (globalKeyBuffer.trim() !== '') {
+            e.preventDefault();
+            const uid = globalKeyBuffer.trim();
+            globalKeyBuffer = '';
+            void processTap(uid);
+        }
+        return;
+    }
+
+    if (e.key.length === 1 && /^[0-9a-zA-Z]$/.test(e.key)) {
+        globalKeyBuffer += e.key;
+        if (globalKeyTimer) {
+            clearTimeout(globalKeyTimer);
+        }
+        globalKeyTimer = setTimeout(() => {
+            globalKeyBuffer = '';
+        }, 1500);
+    }
+};
+
 onMounted(async () => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('keydown', handleGlobalKeydown);
 
     if ('serviceWorker' in navigator) {
         void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
@@ -547,6 +609,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('offline', handleOffline);
+    window.removeEventListener('keydown', handleGlobalKeydown);
+    if (globalKeyTimer) {
+        clearTimeout(globalKeyTimer);
+    }
     if (clockInterval) {
         clearInterval(clockInterval);
     }
@@ -582,8 +648,8 @@ onBeforeUnmount(() => {
             @open-mode-pin="openModePinModal"
             @sync-now="syncPendingTaps"
         >
-            <!-- Hidden auto-focused RFID keyboard listener -->
-            <form @submit.prevent="handleRfidSubmit" class="sr-only">
+            <!-- Auto-focused RFID keyboard listener -->
+            <form @submit.prevent="handleRfidSubmit" class="pointer-events-none fixed top-0 left-0 h-1 w-1 opacity-0">
                 <input
                     ref="rfidInputRef"
                     v-model="rfidInput"
@@ -591,8 +657,10 @@ onBeforeUnmount(() => {
                     inputmode="numeric"
                     autocomplete="off"
                     aria-label="Input UID Kartu RFID"
+                    @keydown.enter.prevent="handleRfidSubmit"
                     @blur="focusRfidInput"
                 />
+                <button type="submit" tabindex="-1" aria-hidden="true" />
             </form>
 
             <div class="grid w-full max-w-5xl items-center gap-6 md:grid-cols-12">
