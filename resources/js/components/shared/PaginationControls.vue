@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -33,12 +33,18 @@ const props = withDefaults(
     },
 );
 
+const page = usePage();
+
 const currentPerPage = computed(() => {
-    if (typeof window !== 'undefined') {
-        const param = new URLSearchParams(window.location.search).get(props.perPageParam);
-        if (param === 'all' || ['10', '15', '25', '50', '100'].includes(param ?? '')) {
-            return param!;
-        }
+    const queryString = page.url.includes('?') ? page.url.split('?')[1] : '';
+    const param = new URLSearchParams(queryString).get(props.perPageParam);
+
+    if (param === 'all') {
+        return 'all';
+    }
+
+    if (param !== null && ['10', '15', '25', '50', '100'].includes(param)) {
+        return param;
     }
 
     if (props.paginator.per_page >= props.paginator.total && props.paginator.total > 100) {
