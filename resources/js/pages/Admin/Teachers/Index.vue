@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { destroy, index, store, update } from '@/routes/admin/teachers';
@@ -37,9 +39,9 @@ defineOptions({
     },
 });
 
-const page = usePage();
-const flashStatus = computed(() => (page.props.flash as { status?: string } | undefined)?.status);
+const modalOpen = ref(false);
 const editingId = ref<number | null>(null);
+const deactivateTarget = ref<TeacherRow | null>(null);
 const search = ref(props.filters.search ?? '');
 
 const form = useForm({
@@ -73,7 +75,16 @@ const toggleClassroom = (id: number) => {
     }
 };
 
-const startEdit = (item: TeacherRow) => {
+const openCreate = () => {
+    editingId.value = null;
+    form.reset();
+    form.roles = ['teacher'];
+    form.classroom_ids = [];
+    form.clearErrors();
+    modalOpen.value = true;
+};
+
+const openEdit = (item: TeacherRow) => {
     editingId.value = item.id;
     form.name = item.name;
     form.email = item.email;
@@ -82,28 +93,27 @@ const startEdit = (item: TeacherRow) => {
     form.is_active = item.is_active;
     form.roles = item.roles.map((r) => r.name);
     form.classroom_ids = item.assigned_classrooms.map((c) => c.id);
-};
-
-const cancelEdit = () => {
-    editingId.value = null;
-    form.reset();
-    form.roles = ['teacher'];
-    form.classroom_ids = [];
     form.clearErrors();
+    modalOpen.value = true;
 };
 
 const submit = () => {
     if (editingId.value !== null) {
-        form.put(update(editingId.value).url, { onSuccess: () => cancelEdit() });
+        form.put(update(editingId.value).url, { onSuccess: () => { modalOpen.value = false; } });
     } else {
-        form.post(store().url, {
-            onSuccess: () => {
-                form.reset();
-                form.roles = ['teacher'];
-                form.classroom_ids = [];
-            },
-        });
+        form.post(store().url, { onSuccess: () => { modalOpen.value = false; } });
     }
+};
+
+const confirmDeactivate = () => {
+    if (!deactivateTarget.value) {
+        return;
+    }
+    router.delete(destroy(deactivateTarget.value.id).url, {
+        onFinish: () => {
+            deactivateTarget.value = null;
+        },
+    });
 };
 
 const applySearch = () => {
@@ -115,86 +125,13 @@ const applySearch = () => {
     <Head title="Guru & Staf" />
 
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
-        <Heading title="Guru & Staf" description="Kelola akun guru, wali kelas, guru piket, BK, dan penugasan kelas" />
-
-        <div
-            v-if="flashStatus"
-            class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300"
-        >
-            {{ flashStatus }}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <Heading title="Guru & Staf" description="Kelola akun guru, wali kelas, guru piket, BK, dan penugasan kelas" />
+            <Button @click="openCreate">
+                <Plus class="mr-1.5 h-4 w-4" />
+                Tambah Guru / Staf
+            </Button>
         </div>
-
-        <form @submit.prevent="submit" class="space-y-4 rounded-xl border border-border bg-card p-4">
-            <div class="grid gap-4 md:grid-cols-4">
-                <div class="grid gap-1.5">
-                    <Label for="name">Nama Lengkap</Label>
-                    <Input id="name" v-model="form.name" required />
-                    <InputError :message="form.errors.name" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="email">Email</Label>
-                    <Input id="email" v-model="form.email" type="email" required />
-                    <InputError :message="form.errors.email" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="phone">No. HP</Label>
-                    <Input id="phone" v-model="form.phone" placeholder="0812..." />
-                    <InputError :message="form.errors.phone" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="password">
-                        Kata Sandi {{ editingId !== null ? '(opsional)' : '' }}
-                    </Label>
-                    <Input id="password" v-model="form.password" type="password" :required="editingId === null" />
-                    <InputError :message="form.errors.password" />
-                </div>
-            </div>
-
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label>Peran (bisa lebih dari satu)</Label>
-                    <div class="flex flex-wrap gap-2">
-                        <Button
-                            v-for="r in roleOptions"
-                            :key="r.value"
-                            type="button"
-                            size="sm"
-                            :variant="form.roles.includes(r.value) ? 'default' : 'outline'"
-                            @click="toggleRole(r.value)"
-                        >
-                            {{ r.label }}
-                        </Button>
-                    </div>
-                    <InputError :message="form.errors.roles" />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label>Penugasan Kelas (opsional)</Label>
-                    <div class="flex flex-wrap gap-1.5">
-                        <Button
-                            v-for="c in classrooms"
-                            :key="c.id"
-                            type="button"
-                            size="sm"
-                            :variant="form.classroom_ids.includes(c.id) ? 'default' : 'outline'"
-                            @click="toggleClassroom(c.id)"
-                        >
-                            {{ c.name }}
-                        </Button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex gap-2">
-                <Button type="submit" :disabled="form.processing">
-                    <Plus v-if="editingId === null" class="mr-1.5 h-4 w-4" />
-                    {{ editingId !== null ? 'Perbarui Guru/Staf' : 'Tambah Guru/Staf' }}
-                </Button>
-                <Button v-if="editingId !== null" type="button" variant="outline" @click="cancelEdit">
-                    Batal
-                </Button>
-            </div>
-        </form>
 
         <form @submit.prevent="applySearch" class="flex max-w-sm gap-2">
             <Input v-model="search" placeholder="Cari nama atau email..." />
@@ -204,7 +141,7 @@ const applySearch = () => {
         <EmptyState
             v-if="teachers.data.length === 0"
             title="Belum ada data guru/staf"
-            description="Tambahkan akun guru atau staf melalui formulir di atas."
+            description="Tambahkan akun guru atau staf melalui tombol Tambah Guru / Staf."
         />
 
         <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
@@ -240,7 +177,7 @@ const applySearch = () => {
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-1.5">
-                                <Button size="sm" variant="ghost" @click="startEdit(item)">
+                                <Button size="sm" variant="ghost" @click="openEdit(item)">
                                     <Pencil class="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
@@ -248,7 +185,7 @@ const applySearch = () => {
                                     size="sm"
                                     variant="ghost"
                                     class="text-destructive"
-                                    @click="router.delete(destroy(item.id).url)"
+                                    @click="deactivateTarget = item"
                                 >
                                     <Trash2 class="h-3.5 w-3.5" />
                                 </Button>
@@ -261,4 +198,85 @@ const applySearch = () => {
 
         <PaginationControls v-if="teachers.data.length > 0" :paginator="teachers" />
     </div>
+
+    <Dialog :open="modalOpen" @update:open="modalOpen = $event">
+        <DialogContent class="sm:max-w-xl">
+            <DialogHeader>
+                <DialogTitle>{{ editingId !== null ? 'Edit Guru / Staf' : 'Tambah Guru / Staf' }}</DialogTitle>
+            </DialogHeader>
+            <form @submit.prevent="submit" class="space-y-4">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-1.5">
+                        <Label for="name">Nama Lengkap</Label>
+                        <Input id="name" v-model="form.name" required />
+                        <InputError :message="form.errors.name" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="email">Email</Label>
+                        <Input id="email" v-model="form.email" type="email" required />
+                        <InputError :message="form.errors.email" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="phone">No. HP</Label>
+                        <Input id="phone" v-model="form.phone" placeholder="0812..." />
+                        <InputError :message="form.errors.phone" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="password">Kata Sandi {{ editingId !== null ? '(opsional)' : '' }}</Label>
+                        <Input id="password" v-model="form.password" type="password" :required="editingId === null" />
+                        <InputError :message="form.errors.password" />
+                    </div>
+                </div>
+
+                <div class="grid gap-2">
+                    <Label>Peran (bisa lebih dari satu)</Label>
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            v-for="r in roleOptions"
+                            :key="r.value"
+                            type="button"
+                            size="sm"
+                            :variant="form.roles.includes(r.value) ? 'default' : 'outline'"
+                            @click="toggleRole(r.value)"
+                        >
+                            {{ r.label }}
+                        </Button>
+                    </div>
+                    <InputError :message="form.errors.roles" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label>Penugasan Kelas (opsional)</Label>
+                    <div class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                        <Button
+                            v-for="c in classrooms"
+                            :key="c.id"
+                            type="button"
+                            size="sm"
+                            :variant="form.classroom_ids.includes(c.id) ? 'default' : 'outline'"
+                            @click="toggleClassroom(c.id)"
+                        >
+                            {{ c.name }}
+                        </Button>
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button type="button" variant="outline" @click="modalOpen = false">Batal</Button>
+                    <Button type="submit" :disabled="form.processing">
+                        {{ editingId !== null ? 'Perbarui' : 'Simpan' }}
+                    </Button>
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
+
+    <ConfirmDialog
+        :open="deactivateTarget !== null"
+        title="Nonaktifkan Akun Staf"
+        :description="`Yakin ingin menonaktifkan akun ${deactivateTarget?.name ?? ''}?`"
+        confirm-label="Nonaktifkan"
+        @update:open="(val) => { if (!val) deactivateTarget = null; }"
+        @confirm="confirmDeactivate"
+    />
 </template>

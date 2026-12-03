@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { Download, KeyRound, RotateCcw } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { ref, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { exportMethod } from '@/routes/admin/classrooms/activation-codes';
 import { index, resetPin } from '@/routes/admin/parents';
@@ -49,14 +58,38 @@ defineOptions({
 });
 
 const page = usePage();
-const flash = computed(() => page.props.flash as {
-    status?: string;
-    issued_activation?: { student_name: string; nis: string; code: string; expires_at: string };
-    issued_pin?: { parent_name: string; pin: string };
-} | undefined);
-
 const search = ref(props.filters.search ?? '');
 const selectedClassroom = ref<number | string>(props.classrooms[0]?.id ?? '');
+const resetTarget = ref<ParentRow | null>(null);
+const activationModal = ref<{ student_name: string; nis: string; code: string; expires_at: string } | null>(null);
+const pinModal = ref<{ parent_name: string; pin: string } | null>(null);
+
+watch(
+    () => page.props.flash as {
+        issued_activation?: { student_name: string; nis: string; code: string; expires_at: string };
+        issued_pin?: { parent_name: string; pin: string };
+    } | undefined,
+    (flash) => {
+        if (flash?.issued_activation) {
+            activationModal.value = flash.issued_activation;
+        }
+        if (flash?.issued_pin) {
+            pinModal.value = flash.issued_pin;
+        }
+    },
+    { immediate: true },
+);
+
+const confirmResetPin = () => {
+    if (!resetTarget.value) {
+        return;
+    }
+    router.post(resetPin(resetTarget.value.id).url, {}, {
+        onFinish: () => {
+            resetTarget.value = null;
+        },
+    });
+};
 
 const applySearch = () => {
     router.get(index().url, { search: search.value || undefined }, { preserveState: true, replace: true });
@@ -71,41 +104,6 @@ const applySearch = () => {
             title="Akun Keluarga & Kode Aktivasi"
             description="Terbitkan kode aktivasi sekali pakai per siswa/kelas, pantau akun keluarga, dan reset PIN orang tua"
         />
-
-        <div
-            v-if="flash?.status"
-            class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300"
-        >
-            {{ flash.status }}
-        </div>
-
-        <div
-            v-if="flash?.issued_activation"
-            class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
-        >
-            <p class="font-semibold text-amber-800 dark:text-amber-300">
-                Kode Aktivasi Sekali Pakai — {{ flash.issued_activation.student_name }} (NIS: {{ flash.issued_activation.nis }})
-            </p>
-            <p class="mt-1 text-muted-foreground">
-                Berikan kode ini kepada orang tua (berlaku hingga {{ flash.issued_activation.expires_at }}):
-            </p>
-            <p class="mt-2 inline-block rounded-lg bg-background px-4 py-2 font-mono text-xl font-bold tracking-widest">
-                {{ flash.issued_activation.code }}
-            </p>
-        </div>
-
-        <div
-            v-if="flash?.issued_pin"
-            class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
-        >
-            <p class="font-semibold text-amber-800 dark:text-amber-300">
-                PIN Sementara Baru — {{ flash.issued_pin.parent_name }}
-            </p>
-            <p class="mt-1 text-muted-foreground">Salin dan serahkan PIN sementara 6 digit ini kepada orang tua:</p>
-            <p class="mt-2 inline-block rounded-lg bg-background px-4 py-2 font-mono text-xl font-bold tracking-widest">
-                {{ flash.issued_pin.pin }}
-            </p>
-        </div>
 
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
             <div class="space-y-1">
@@ -172,11 +170,7 @@ const applySearch = () => {
                                 <Badge v-else variant="default">Aktif</Badge>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    @click="router.post(resetPin(p.id).url)"
-                                >
+                                <Button size="sm" variant="outline" @click="resetTarget = p">
                                     <RotateCcw class="mr-1 h-3.5 w-3.5" />
                                     Reset PIN
                                 </Button>
@@ -207,11 +201,7 @@ const applySearch = () => {
                             <td class="px-4 py-2.5 font-medium">{{ s.name }}</td>
                             <td class="px-4 py-2.5">{{ s.active_enrollment?.classroom?.name ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-right">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    @click="router.post(activationCode(s.id).url)"
-                                >
+                                <Button size="sm" variant="outline" @click="router.post(activationCode(s.id).url)">
                                     <KeyRound class="mr-1 h-3.5 w-3.5" />
                                     Terbitkan Kode
                                 </Button>
@@ -224,4 +214,52 @@ const applySearch = () => {
             <PaginationControls v-if="unlinkedStudents.data.length > 0" :paginator="unlinkedStudents" />
         </div>
     </div>
+
+    <Dialog :open="activationModal !== null" @update:open="(val) => { if (!val) activationModal = null; }">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Kode Aktivasi Sekali Pakai</DialogTitle>
+                <DialogDescription>
+                    Serahkan kode ini kepada orang tua <strong>{{ activationModal?.student_name }}</strong> (NIS {{ activationModal?.nis }}). Berlaku hingga {{ activationModal?.expires_at }}.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 py-4 text-center">
+                <p class="font-mono text-2xl font-bold tracking-widest text-foreground">
+                    {{ activationModal?.code }}
+                </p>
+            </div>
+            <DialogFooter>
+                <Button @click="activationModal = null">Tutup</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog :open="pinModal !== null" @update:open="(val) => { if (!val) pinModal = null; }">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>PIN Sementara Baru</DialogTitle>
+                <DialogDescription>
+                    Salin dan serahkan PIN sementara 6 digit ini kepada <strong>{{ pinModal?.parent_name }}</strong>.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 py-4 text-center">
+                <p class="font-mono text-2xl font-bold tracking-widest text-foreground">
+                    {{ pinModal?.pin }}
+                </p>
+            </div>
+            <DialogFooter>
+                <Button @click="pinModal = null">Tutup</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <ConfirmDialog
+        :open="resetTarget !== null"
+        title="Reset PIN Akun Keluarga"
+        :description="`Yakin ingin mereset PIN untuk ${resetTarget?.name ?? ''}? PIN lama akan diganti dengan PIN sementara baru dan kunci login dicabut.`"
+        confirm-label="Ya, Reset PIN"
+        :destructive="false"
+        @update:open="(val) => { if (!val) resetTarget = null; }"
+        @confirm="confirmResetPin"
+    />
 </template>

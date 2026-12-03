@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { watch } from 'vue';
+import { toast } from 'vue-sonner';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
@@ -13,6 +16,32 @@ type Props = {
 withDefaults(defineProps<Props>(), {
     breadcrumbs: () => [],
 });
+
+const page = usePage();
+
+watch(
+    () => (page.props.flash as { status?: string } | undefined)?.status,
+    (status) => {
+        if (status) {
+            toast.success(status);
+        }
+    },
+    { immediate: true },
+);
+
+watch(
+    () => page.props.errors as Record<string, string> | undefined,
+    (errors) => {
+        if (!errors) {
+            return;
+        }
+        for (const key of ['academic_year', 'semester', 'classroom', 'teacher', 'sync']) {
+            if (errors[key]) {
+                toast.error(errors[key]);
+            }
+        }
+    },
+);
 </script>
 
 <template>
@@ -22,6 +51,6 @@ withDefaults(defineProps<Props>(), {
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
-        <Toaster />
+        <Toaster rich-colors position="top-right" />
     </AppShell>
 </template>
