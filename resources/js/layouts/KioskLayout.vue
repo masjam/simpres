@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, RefreshCw, Wifi, WifiOff } from '@lucide/vue';
+import { Lock, Maximize2, Minimize2, RefreshCw, Wifi, WifiOff } from '@lucide/vue';
 
 defineProps<{
     deviceName: string;
@@ -11,11 +11,13 @@ defineProps<{
     pendingCount?: number;
     failedCount?: number;
     isSyncing?: boolean;
+    isFullscreen?: boolean;
 }>();
 
 const emit = defineEmits<{
     openModePin: [];
     syncNow: [];
+    toggleFullscreen: [];
 }>();
 </script>
 
@@ -40,6 +42,17 @@ const emit = defineEmits<{
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                    type="button"
+                    @click.stop="emit('toggleFullscreen')"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                    :title="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'"
+                >
+                    <Minimize2 v-if="isFullscreen" class="h-3.5 w-3.5" />
+                    <Maximize2 v-else class="h-3.5 w-3.5" />
+                    <span class="hidden sm:inline">{{ isFullscreen ? 'Normal' : 'Layar Penuh' }}</span>
+                </button>
+
                 <button
                     type="button"
                     @click.stop="emit('openModePin')"

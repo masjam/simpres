@@ -70,6 +70,8 @@ const {
 } = useKioskOfflineQueue();
 
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+const isFullscreen = ref(false);
+const userExitedFullscreen = ref(false);
 const clockOffsetMs = ref(0);
 const clockOffsetSeconds = ref(0);
 const nowMs = ref(Date.now());
@@ -165,6 +167,42 @@ const focusRfidInput = () => {
     nextTick(() => {
         rfidInputRef.value?.focus();
     });
+};
+
+const requestFullscreen = async () => {
+    if (typeof document === 'undefined' || document.fullscreenElement) {
+        return;
+    }
+    try {
+        await document.documentElement.requestFullscreen();
+    } catch {
+        // Browser may require a direct user gesture before entering fullscreen
+    }
+};
+
+const toggleFullscreen = async () => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    if (document.fullscreenElement) {
+        userExitedFullscreen.value = true;
+        await document.exitFullscreen().catch(() => undefined);
+    } else {
+        userExitedFullscreen.value = false;
+        await requestFullscreen();
+    }
+    focusRfidInput();
+};
+
+const handleScreenClick = () => {
+    focusRfidInput();
+    if (!userExitedFullscreen.value && typeof document !== 'undefined' && !document.fullscreenElement) {
+        void requestFullscreen();
+    }
+};
+
+const handleFullscreenChange = () => {
+    isFullscreen.value = typeof document !== 'undefined' && Boolean(document.fullscreenElement);
 };
 
 const fetchBootstrap = async () => {
@@ -567,10 +605,13 @@ onMounted(async () => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('keydown', handleGlobalKeydown);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     if ('serviceWorker' in navigator) {
         void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }
+
+    void requestFullscreen();
 
     const cached = await loadBootstrapCache();
     if (cached) {
@@ -610,6 +651,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('offline', handleOffline);
     window.removeEventListener('keydown', handleGlobalKeydown);
+    document.removeEventListener('fullscreenchange', handleFullscreenChange);
     if (globalKeyTimer) {
         clearTimeout(globalKeyTimer);
     }
@@ -634,7 +676,7 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Kiosk Presensi" />
 
-    <div @click="focusRfidInput">
+    <div @click="handleScreenClick">
         <KioskLayout
             :device-name="device.name"
             :device-location="device.location"
@@ -645,8 +687,10 @@ onBeforeUnmount(() => {
             :pending-count="pendingCount"
             :failed-count="failedCount"
             :is-syncing="isSyncing"
+            :is-fullscreen="isFullscreen"
             @open-mode-pin="openModePinModal"
             @sync-now="syncPendingTaps"
+            @toggle-fullscreen="toggleFullscreen"
         >
             <!-- Auto-focused RFID keyboard listener -->
             <form @submit.prevent="handleRfidSubmit" class="pointer-events-none fixed top-0 left-0 h-1 w-1 opacity-0">
