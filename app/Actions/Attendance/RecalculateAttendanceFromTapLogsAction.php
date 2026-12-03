@@ -2,6 +2,7 @@
 
 namespace App\Actions\Attendance;
 
+use App\Actions\Coaching\SyncCoachingForAttendanceAction;
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
 use App\Enums\ConfirmationStatus;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class RecalculateAttendanceFromTapLogsAction
 {
-    public function __construct(private ResolveScheduleForDateAction $resolveSchedule) {}
+    public function __construct(
+        private ResolveScheduleForDateAction $resolveSchedule,
+        private SyncCoachingForAttendanceAction $syncCoaching,
+    ) {}
 
     /**
      * Recalculate a student's daily attendance from chronological tap logs with row locking.
@@ -191,17 +195,23 @@ class RecalculateAttendanceFromTapLogsAction
             }
 
             if ($attendance === null) {
-                return Attendance::query()->create(array_merge([
+                $saved = Attendance::query()->create(array_merge([
                     'student_id' => $lockedStudent->id,
                     'date' => $dateStr,
                     'status' => AttendanceStatus::Present->value,
                     'source' => AttendanceSource::Kiosk->value,
                 ], $payload));
+
+                $this->syncCoaching->execute($saved);
+
+                return $saved;
             }
 
             $attendance->update($payload);
+            $fresh = $attendance->fresh();
+            $this->syncCoaching->execute($fresh);
 
-            return $attendance->fresh();
+            return $fresh;
         });
     }
 }

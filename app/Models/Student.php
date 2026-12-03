@@ -86,4 +86,22 @@ class Student extends Model
             ->withPivot('relationship')
             ->withTimestamps();
     }
+
+    /** @return HasMany<Attendance, $this> */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    /** @return HasMany<Coaching, $this> */
+    public function coachings(): HasMany
+    {
+        return $this->hasMany(Coaching::class);
+    }
+
+    /** @return HasMany<CounselingNote, $this> */
+    public function counselingNotes(): HasMany
+    {
+        return $this->hasMany(CounselingNote::class);
+    }
 }
