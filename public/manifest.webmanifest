@@ -1,0 +1,19 @@
+{
+    "name": "Kiosk Presensi SD",
+    "short_name": "Kiosk Presensi",
+    "description": "Aplikasi Kiosk Presensi Siswa SD dengan RFID dan dukungan offline.",
+    "start_url": "/kiosk",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "landscape",
+    "background_color": "#38bdf8",
+    "theme_color": "#0ea5e9",
+    "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

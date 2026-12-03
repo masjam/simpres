@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lock, Wifi, WifiOff } from '@lucide/vue';
+import { Lock, RefreshCw, Wifi, WifiOff } from '@lucide/vue';
 
 defineProps<{
     deviceName: string;
@@ -8,10 +8,14 @@ defineProps<{
     modeLabel: string;
     clockTime: string;
     clockDate: string;
+    pendingCount?: number;
+    failedCount?: number;
+    isSyncing?: boolean;
 }>();
 
 const emit = defineEmits<{
     openModePin: [];
+    syncNow: [];
 }>();
 </script>
 
@@ -43,6 +47,24 @@ const emit = defineEmits<{
                 >
                     <Lock class="h-3.5 w-3.5" />
                     Mode: {{ modeLabel }}
+                </button>
+
+                <button
+                    v-if="(pendingCount ?? 0) > 0 || (failedCount ?? 0) > 0"
+                    type="button"
+                    @click.stop="emit('syncNow')"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition"
+                    :class="
+                        (failedCount ?? 0) > 0
+                            ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
+                            : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                    "
+                >
+                    <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': isSyncing }" />
+                    <span>Antrean: {{ pendingCount ?? 0 }}</span>
+                    <span v-if="(failedCount ?? 0) > 0" class="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] text-white">
+                        Gagal: {{ failedCount }}
+                    </span>
                 </button>
 
                 <div

@@ -13,17 +13,15 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    useKioskOfflineQueue,
+    type BootstrapHoliday,
+    type BootstrapSchedule,
+    type BootstrapSpecialSchedule,
+    type BootstrapStudent,
+} from '@/composables/useKioskOfflineQueue';
 import { useKioskSound } from '@/composables/useKioskSound';
 import KioskLayout from '@/layouts/KioskLayout.vue';
-
-type BootstrapStudent = {
-    student_id: number;
-    uid: string;
-    name: string;
-    nickname: string;
-    classroom_name: string | null;
-    grade_level: number | null;
-};
 
 type TapResponse = {
     uuid: string;
@@ -58,6 +56,18 @@ const props = defineProps<{
 }>();
 
 const { playSuccess, playWarning, playError } = useKioskSound();
+const {
+    pendingCount,
+    failedCount,
+    isSyncing,
+    refreshCounts,
+    saveBootstrapCache,
+    loadBootstrapCache,
+    enqueueTap,
+    markPhotoConfirmed,
+    markItemFailed,
+    syncPendingTaps,
+} = useKioskOfflineQueue();
 
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
 const clockOffsetMs = ref(0);
@@ -69,6 +79,9 @@ const rfidInput = ref('');
 const rfidInputRef = ref<HTMLInputElement | null>(null);
 const processingTap = ref(false);
 const students = ref<BootstrapStudent[]>([]);
+const schedules = ref<BootstrapSchedule[]>([]);
+const specialSchedules = ref<BootstrapSpecialSchedule[]>([]);
+const holidays = ref<BootstrapHoliday[]>([]);
 
 const videoRef = ref<HTMLVideoElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -80,6 +93,7 @@ const tapResult = ref<(TapResponse & { photoUrl: string | null; tone: 'success' 
 let resultResetTimer: ReturnType<typeof setTimeout> | null = null;
 let clockInterval: ReturnType<typeof setInterval> | null = null;
 let bootstrapInterval: ReturnType<typeof setInterval> | null = null;
+let syncInterval: ReturnType<typeof setInterval> | null = null;
 
 const pinModalOpen = ref(false);
 const pinInput = ref('');
@@ -167,8 +181,31 @@ const fetchBootstrap = async () => {
             clockOffsetSeconds.value = Math.round((Date.now() - serverMs) / 1000);
         }
         students.value = data.students ?? [];
+        schedules.value = data.schedules ?? [];
+        specialSchedules.value = data.special_schedules ?? [];
+        holidays.value = data.holidays ?? [];
+
+        await saveBootstrapCache({
+            students: students.value,
+            schedules: schedules.value,
+            special_schedules: specialSchedules.value,
+            holidays: holidays.value,
+            clockOffsetMs: clockOffsetMs.value,
+            clockOffsetSeconds: clockOffsetSeconds.value,
+            cachedAt: Date.now(),
+        });
+
+        await syncPendingTaps();
     } catch {
-        // Offline handling will be expanded in Phase 2C
+        const cached = await loadBootstrapCache();
+        if (cached) {
+            students.value = cached.students;
+            schedules.value = cached.schedules;
+            specialSchedules.value = cached.special_schedules;
+            holidays.value = cached.holidays;
+            clockOffsetMs.value = cached.clockOffsetMs;
+            clockOffsetSeconds.value = cached.clockOffsetSeconds;
+        }
     }
 };
 
@@ -223,19 +260,98 @@ const capturePhotoBlob = (): Promise<{ blob: Blob | null; previewUrl: string | n
         );
     });
 
-const uploadPhotoAsync = async (uuid: string, blob: Blob) => {
+const uploadPhotoWithQueueTracking = async (uuid: string, blob: Blob) => {
     try {
         const formData = new FormData();
         formData.append('photo', blob, `${uuid}.jpg`);
-        await fetch(`/api/kiosk/tap/${uuid}/photo`, {
+        const res = await fetch(`/api/kiosk/tap/${uuid}/photo`, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { Accept: 'application/json' },
             body: formData,
         });
+
+        if (res.ok) {
+            const data = (await res.json()) as { photo_uploaded?: boolean };
+            if (data.photo_uploaded) {
+                await markPhotoConfirmed(uuid);
+                return;
+            }
+        }
+
+        await markItemFailed(uuid, `Gagal unggah foto (HTTP ${res.status})`);
     } catch {
-        // Non-blocking background upload
+        await markItemFailed(uuid, 'Gagal mengunggah foto ke server.');
     }
+};
+
+const showTapResultCard = (
+    payload: TapResponse & { photoUrl: string | null; tone: 'success' | 'warning' | 'error' },
+) => {
+    if (tapResult.value?.photoUrl) {
+        URL.revokeObjectURL(tapResult.value.photoUrl);
+    }
+
+    tapResult.value = payload;
+
+    if (payload.tone === 'success') {
+        playSuccess();
+    } else if (payload.tone === 'warning') {
+        playWarning();
+    } else {
+        playError();
+    }
+
+    if (resultResetTimer) {
+        clearTimeout(resultResetTimer);
+    }
+    resultResetTimer = setTimeout(() => {
+        if (tapResult.value?.photoUrl) {
+            URL.revokeObjectURL(tapResult.value.photoUrl);
+        }
+        tapResult.value = null;
+    }, 4500);
+};
+
+const handleOfflineTap = async (
+    uuid: string,
+    uid: string,
+    tappedAt: string,
+    blob: Blob | null,
+    previewUrl: string | null,
+) => {
+    await enqueueTap({
+        uuid,
+        uid,
+        tapped_at: tappedAt,
+        clock_offset_seconds: clockOffsetSeconds.value,
+        mode: mode.value,
+        photoBlob: blob,
+    });
+
+    const cachedStudent = students.value.find((s) => s.uid === uid) ?? null;
+
+    showTapResultCard({
+        uuid,
+        result: cachedStudent ? 'offline_queued' : 'offline_unknown',
+        result_label: 'Tersimpan Offline',
+        message: cachedStudent
+            ? 'Tersimpan di antrean offline — akan disinkronkan otomatis saat terhubung.'
+            : 'Kartu tidak ada di cache offline — tetap diantrekan untuk verifikasi server.',
+        warning: !cachedStudent,
+        tapped_at: tappedAt,
+        student: cachedStudent
+            ? {
+                  id: cachedStudent.student_id,
+                  name: cachedStudent.name,
+                  nickname: cachedStudent.nickname,
+                  classroom_name: cachedStudent.classroom_name,
+              }
+            : null,
+        attendance: null,
+        photoUrl: previewUrl,
+        tone: cachedStudent ? 'success' : 'warning',
+    });
 };
 
 const resolveTone = (data: TapResponse): 'success' | 'warning' | 'error' => {
@@ -263,6 +379,11 @@ const processTap = async (rawUid: string) => {
     const { blob, previewUrl } = await capturePhotoBlob();
 
     try {
+        if (!isOnline.value) {
+            await handleOfflineTap(uuid, uid, tappedAt, blob, previewUrl);
+            return;
+        }
+
         const res = await fetch('/api/kiosk/tap', {
             method: 'POST',
             credentials: 'same-origin',
@@ -279,6 +400,11 @@ const processTap = async (rawUid: string) => {
             }),
         });
 
+        if (res.status >= 500) {
+            await handleOfflineTap(uuid, uid, tappedAt, blob, previewUrl);
+            return;
+        }
+
         if (!res.ok) {
             playError();
             return;
@@ -287,39 +413,26 @@ const processTap = async (rawUid: string) => {
         const data: TapResponse = await res.json();
         const tone = resolveTone(data);
 
-        if (tapResult.value?.photoUrl) {
-            URL.revokeObjectURL(tapResult.value.photoUrl);
-        }
-
-        tapResult.value = {
+        showTapResultCard({
             ...data,
             photoUrl: previewUrl,
             tone,
-        };
-
-        if (tone === 'success') {
-            playSuccess();
-        } else if (tone === 'warning') {
-            playWarning();
-        } else {
-            playError();
-        }
+        });
 
         if (blob) {
-            void uploadPhotoAsync(data.uuid, blob);
+            await enqueueTap({
+                uuid: data.uuid,
+                uid,
+                tapped_at: tappedAt,
+                clock_offset_seconds: clockOffsetSeconds.value,
+                mode: mode.value,
+                photoBlob: blob,
+                tapSynced: true,
+            });
+            void uploadPhotoWithQueueTracking(data.uuid, blob);
         }
-
-        if (resultResetTimer) {
-            clearTimeout(resultResetTimer);
-        }
-        resultResetTimer = setTimeout(() => {
-            if (tapResult.value?.photoUrl) {
-                URL.revokeObjectURL(tapResult.value.photoUrl);
-            }
-            tapResult.value = null;
-        }, 4500);
     } catch {
-        playError();
+        await handleOfflineTap(uuid, uid, tappedAt, blob, previewUrl);
     } finally {
         processingTap.value = false;
         focusRfidInput();
@@ -382,15 +495,31 @@ const submitSimulation = () => {
 const handleOnline = () => {
     isOnline.value = true;
     void fetchBootstrap();
+    void syncPendingTaps();
 };
 
 const handleOffline = () => {
     isOnline.value = false;
 };
 
-onMounted(() => {
+onMounted(async () => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+
+    if ('serviceWorker' in navigator) {
+        void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    }
+
+    const cached = await loadBootstrapCache();
+    if (cached) {
+        students.value = cached.students;
+        schedules.value = cached.schedules;
+        specialSchedules.value = cached.special_schedules;
+        holidays.value = cached.holidays;
+        clockOffsetMs.value = cached.clockOffsetMs;
+        clockOffsetSeconds.value = cached.clockOffsetSeconds;
+    }
+    await refreshCounts();
 
     clockInterval = setInterval(() => {
         nowMs.value = Date.now();
@@ -402,7 +531,15 @@ onMounted(() => {
         }
     }, 5 * 60 * 1000);
 
-    void fetchBootstrap();
+    syncInterval = setInterval(() => {
+        if (isOnline.value && pendingCount.value > 0) {
+            void syncPendingTaps();
+        }
+    }, 30 * 1000);
+
+    if (isOnline.value) {
+        void fetchBootstrap();
+    }
     void startCamera();
     focusRfidInput();
 });
@@ -415,6 +552,9 @@ onBeforeUnmount(() => {
     }
     if (bootstrapInterval) {
         clearInterval(bootstrapInterval);
+    }
+    if (syncInterval) {
+        clearInterval(syncInterval);
     }
     if (resultResetTimer) {
         clearTimeout(resultResetTimer);
@@ -436,7 +576,11 @@ onBeforeUnmount(() => {
             :mode-label="modeLabel"
             :clock-time="clockTime"
             :clock-date="clockDate"
+            :pending-count="pendingCount"
+            :failed-count="failedCount"
+            :is-syncing="isSyncing"
             @open-mode-pin="openModePinModal"
+            @sync-now="syncPendingTaps"
         >
             <!-- Hidden auto-focused RFID keyboard listener -->
             <form @submit.prevent="handleRfidSubmit" class="sr-only">
