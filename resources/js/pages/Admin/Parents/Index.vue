@@ -4,6 +4,7 @@ import { Download, KeyRound, RotateCcw } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,9 +36,9 @@ type UnlinkedStudent = {
 };
 
 const props = defineProps<{
-    parents: { data: ParentRow[] };
+    parents: PaginatedData<ParentRow>;
     classrooms: { id: number; name: string }[];
-    unlinkedStudents: UnlinkedStudent[];
+    unlinkedStudents: PaginatedData<UnlinkedStudent>;
     filters: { search?: string };
 }>();
 
@@ -184,11 +185,13 @@ const applySearch = () => {
                     </tbody>
                 </table>
             </div>
+
+            <PaginationControls v-if="parents.data.length > 0" :paginator="parents" />
         </div>
 
         <div class="space-y-3">
             <h2 class="text-sm font-semibold">Siswa Belum Terhubung ke Akun Keluarga</h2>
-            <div v-if="unlinkedStudents.length > 0" class="overflow-x-auto rounded-xl border border-border bg-card">
+            <div v-if="unlinkedStudents.data.length > 0" class="overflow-x-auto rounded-xl border border-border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-border bg-muted/40 text-muted-foreground">
                         <tr>
@@ -199,7 +202,7 @@ const applySearch = () => {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
-                        <tr v-for="s in unlinkedStudents" :key="s.id">
+                        <tr v-for="s in unlinkedStudents.data" :key="s.id">
                             <td class="px-4 py-2.5 font-mono text-xs">{{ s.nis }}</td>
                             <td class="px-4 py-2.5 font-medium">{{ s.name }}</td>
                             <td class="px-4 py-2.5">{{ s.active_enrollment?.classroom?.name ?? '-' }}</td>
@@ -217,6 +220,8 @@ const applySearch = () => {
                     </tbody>
                 </table>
             </div>
+
+            <PaginationControls v-if="unlinkedStudents.data.length > 0" :paginator="unlinkedStudents" />
         </div>
     </div>
 </template>

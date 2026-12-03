@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,7 @@ type TeacherRow = {
 };
 
 const props = defineProps<{
-    teachers: { data: TeacherRow[] };
+    teachers: PaginatedData<TeacherRow>;
     classrooms: ClassroomOption[];
     roleOptions: RoleOption[];
     filters: { search?: string };
@@ -257,5 +258,7 @@ const applySearch = () => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="teachers.data.length > 0" :paginator="teachers" />
     </div>
 </template>

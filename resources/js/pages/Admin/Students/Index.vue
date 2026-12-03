@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,7 @@ type StudentRow = {
 };
 
 const props = defineProps<{
-    students: { data: StudentRow[] };
+    students: PaginatedData<StudentRow>;
     classrooms: ClassroomOption[];
     statusOptions: StatusOption[];
     filters: { search?: string; classroom_id?: string; status?: string };
@@ -249,5 +250,7 @@ const applyFilter = () => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="students.data.length > 0" :paginator="students" />
     </div>
 </template>

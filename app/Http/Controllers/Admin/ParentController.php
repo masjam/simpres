@@ -51,8 +51,8 @@ class ParentController extends Controller
             ->whereDoesntHave('parents')
             ->with('activeEnrollment.classroom:id,name')
             ->orderBy('name')
-            ->limit(100)
-            ->get(['id', 'nis', 'name', 'activation_code_expires_at']);
+            ->paginate(20, ['id', 'nis', 'name', 'activation_code_expires_at'], 'unlinked_page')
+            ->withQueryString();
 
         return Inertia::render('Admin/Parents/Index', [
             'parents' => $parents,

@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,7 @@ type AcademicYearRow = {
 };
 
 defineProps<{
-    academicYears: { data: AcademicYearRow[] };
+    academicYears: PaginatedData<AcademicYearRow>;
 }>();
 
 defineOptions({
@@ -186,5 +187,7 @@ const removeYear = (id: number) => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="academicYears.data.length > 0" :paginator="academicYears" />
     </div>
 </template>

@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,7 @@ type CardRow = {
 };
 
 const props = defineProps<{
-    cards: { data: CardRow[] };
+    cards: PaginatedData<CardRow>;
     students: StudentOption[];
     statusOptions: StatusOption[];
     filters: { search?: string; status?: string };
@@ -173,5 +174,7 @@ const applySearch = () => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="cards.data.length > 0" :paginator="cards" />
     </div>
 </template>

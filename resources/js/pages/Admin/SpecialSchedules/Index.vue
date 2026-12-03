@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +24,7 @@ type SpecialScheduleRow = {
 };
 
 defineProps<{
-    specialSchedules: { data: SpecialScheduleRow[] };
+    specialSchedules: PaginatedData<SpecialScheduleRow>;
 }>();
 
 defineOptions({
@@ -161,5 +162,7 @@ const submit = () => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="specialSchedules.data.length > 0" :paginator="specialSchedules" />
     </div>
 </template>

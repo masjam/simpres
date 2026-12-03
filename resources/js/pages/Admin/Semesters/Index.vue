@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +30,7 @@ type SemesterRow = {
 };
 
 const props = defineProps<{
-    semesters: { data: SemesterRow[] };
+    semesters: PaginatedData<SemesterRow>;
     academicYears: AcademicYearOption[];
 }>();
 
@@ -195,5 +196,7 @@ const submit = () => {
                 </tbody>
             </table>
         </div>
+
+        <PaginationControls v-if="semesters.data.length > 0" :paginator="semesters" />
     </div>
 </template>
