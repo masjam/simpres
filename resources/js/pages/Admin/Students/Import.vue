@@ -6,6 +6,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { index as studentsIndex } from '@/routes/admin/students';
 import {
     index,
     preview as previewRoute,
@@ -44,7 +45,10 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Impor Siswa', href: index() }],
+        breadcrumbs: [
+            { title: 'Data Siswa', href: studentsIndex() },
+            { title: 'Impor Siswa', href: index() },
+        ],
     },
 });
 

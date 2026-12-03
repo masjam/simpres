@@ -7,7 +7,6 @@ import {
     CalendarOff,
     CalendarRange,
     Clock,
-    FileSpreadsheet,
     GraduationCap,
     LayoutGrid,
     MonitorSmartphone,
@@ -39,7 +38,6 @@ import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
 import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules';
 import { index as studentsIndex } from '@/routes/admin/students';
-import { index as studentsImportIndex } from '@/routes/admin/students/import';
 import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
 import { index as teachersIndex } from '@/routes/admin/teachers';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
@@ -66,7 +64,6 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Kelas & Rombel', href: classroomsIndex(), icon: School },
             { title: 'Guru & Staf', href: teachersIndex(), icon: Users },
             { title: 'Data Siswa', href: studentsIndex(), icon: GraduationCap },
-            { title: 'Impor Siswa', href: studentsImportIndex(), icon: FileSpreadsheet },
             { title: 'Kenaikan Kelas', href: studentsPromoteIndex(), icon: ArrowUpCircle },
             { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
             { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
