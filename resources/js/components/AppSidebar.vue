@@ -7,12 +7,10 @@ import {
     CalendarOff,
     CalendarRange,
     Clock,
-    CreditCard,
     FileSpreadsheet,
     GraduationCap,
     LayoutGrid,
     MonitorSmartphone,
-    ScanLine,
     School,
     UserCheck,
     UserPlus,
@@ -37,8 +35,6 @@ import { index as classroomsIndex } from '@/routes/admin/classrooms';
 import { index as holidaysIndex } from '@/routes/admin/holidays';
 import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
 import { index as parentsIndex } from '@/routes/admin/parents';
-import { index as rfidCardsIndex } from '@/routes/admin/rfid-cards';
-import { index as rfidBulkIndex } from '@/routes/admin/rfid-cards/bulk';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
 import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules';
@@ -72,8 +68,6 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Data Siswa', href: studentsIndex(), icon: GraduationCap },
             { title: 'Impor Siswa', href: studentsImportIndex(), icon: FileSpreadsheet },
             { title: 'Kenaikan Kelas', href: studentsPromoteIndex(), icon: ArrowUpCircle },
-            { title: 'Kartu RFID', href: rfidCardsIndex(), icon: CreditCard },
-            { title: 'Daftar Kartu Massal', href: rfidBulkIndex(), icon: ScanLine },
             { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
             { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
             { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { FileSpreadsheet, Pencil, Plus, Trash2 } from '@lucide/vue';
+import { FileSpreadsheet, Pencil, Plus, ScanLine, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { status as rfidStatusRoute } from '@/routes/admin/rfid-cards';
+import { index as rfidBulkIndex } from '@/routes/admin/rfid-cards/bulk';
 import { destroy, index, store, update } from '@/routes/admin/students';
 import { index as importIndex } from '@/routes/admin/students/import';
 
@@ -28,6 +30,7 @@ type StudentRow = {
     gender: string;
     status: string;
     active_enrollment?: { classroom?: { id: number; name: string } | null } | null;
+    active_rfid_card?: { id: number; uid: string; status: string } | null;
 };
 
 const props = defineProps<{
@@ -45,6 +48,7 @@ defineOptions({
 
 const modalOpen = ref(false);
 const editingId = ref<number | null>(null);
+const editingActiveCardId = ref<number | null>(null);
 const deleteTarget = ref<StudentRow | null>(null);
 const search = ref(props.filters.search ?? '');
 const filterClassroom = ref(props.filters.classroom_id ?? '');
@@ -59,6 +63,7 @@ const form = useForm({
     gender: 'L',
     classroom_id: props.classrooms[0]?.id ?? '',
     status: 'active',
+    rfid_uid: '',
 });
 
 const statusLabel = (value: string) =>
@@ -66,7 +71,8 @@ const statusLabel = (value: string) =>
 
 const openCreate = () => {
     editingId.value = null;
-    form.reset('nis', 'nisn', 'name', 'nickname', 'pronunciation_name', 'birth_date');
+    editingActiveCardId.value = null;
+    form.reset('nis', 'nisn', 'name', 'nickname', 'pronunciation_name', 'birth_date', 'rfid_uid');
     form.classroom_id = props.classrooms[0]?.id ?? '';
     form.status = 'active';
     form.clearErrors();
@@ -75,6 +81,7 @@ const openCreate = () => {
 
 const openEdit = (item: StudentRow) => {
     editingId.value = item.id;
+    editingActiveCardId.value = item.active_rfid_card?.id ?? null;
     form.nis = item.nis;
     form.nisn = item.nisn ?? '';
     form.name = item.name;
@@ -84,8 +91,28 @@ const openEdit = (item: StudentRow) => {
     form.gender = item.gender;
     form.status = item.status;
     form.classroom_id = item.active_enrollment?.classroom?.id ?? props.classrooms[0]?.id ?? '';
+    form.rfid_uid = item.active_rfid_card?.uid ?? '';
     form.clearErrors();
     modalOpen.value = true;
+};
+
+const deactivateCurrentCard = () => {
+    if (editingActiveCardId.value === null) {
+        return;
+    }
+
+    router.patch(
+        rfidStatusRoute(editingActiveCardId.value).url,
+        { status: 'inactive' },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                editingActiveCardId.value = null;
+                form.rfid_uid = '';
+                modalOpen.value = false;
+            },
+        },
+    );
 };
 
 const submit = () => {
@@ -128,7 +155,7 @@ const applyFilter = () => {
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
                 <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
-                    <Input v-model="search" class="w-52 sm:w-60" placeholder="Cari nama, NIS, atau NISN..." />
+                    <Input v-model="search" class="w-52 sm:w-64" placeholder="Cari nama, NIS, NISN, atau UID RFID..." />
                     <select
                         v-model="filterClassroom"
                         class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
@@ -142,6 +169,12 @@ const applyFilter = () => {
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <Button as-child variant="outline">
+                    <Link :href="rfidBulkIndex()">
+                        <ScanLine class="mr-2 h-4 w-4" />
+                        Daftar Kartu Massal
+                    </Link>
+                </Button>
                 <Button as-child variant="outline">
                     <Link :href="importIndex()">
                         <FileSpreadsheet class="mr-2 h-4 w-4" />
@@ -170,6 +203,7 @@ const applyFilter = () => {
                         <th class="px-4 py-3 font-medium">Nama Lengkap</th>
                         <th class="px-4 py-3 font-medium">Panggilan</th>
                         <th class="px-4 py-3 font-medium">Kelas</th>
+                        <th class="px-4 py-3 font-medium">Kartu RFID</th>
                         <th class="px-4 py-3 font-medium">L/P</th>
                         <th class="px-4 py-3 font-medium">Status</th>
                         <th class="px-4 py-3 text-right font-medium">Aksi</th>
@@ -181,6 +215,10 @@ const applyFilter = () => {
                         <td class="px-4 py-3 font-medium">{{ item.name }}</td>
                         <td class="px-4 py-3 text-muted-foreground">{{ item.nickname ?? '-' }}</td>
                         <td class="px-4 py-3">{{ item.active_enrollment?.classroom?.name ?? '-' }}</td>
+                        <td class="px-4 py-3 font-mono text-xs">
+                            <span v-if="item.active_rfid_card">{{ item.active_rfid_card.uid }}</span>
+                            <span v-else class="font-sans text-muted-foreground">Belum ada</span>
+                        </td>
                         <td class="px-4 py-3">{{ item.gender }}</td>
                         <td class="px-4 py-3">
                             <Badge variant="secondary">{{ statusLabel(item.status) }}</Badge>
@@ -263,6 +301,36 @@ const applyFilter = () => {
                         <option v-for="c in classrooms" :key="c.id" :value="c.id">{{ c.name }}</option>
                     </select>
                     <InputError :message="form.errors.classroom_id" />
+                </div>
+                <div class="grid gap-1.5 sm:col-span-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <Label for="rfid_uid">UID Kartu RFID (10 Digit, Opsional)</Label>
+                        <Button
+                            v-if="editingId !== null && editingActiveCardId !== null"
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                            @click="deactivateCurrentCard"
+                        >
+                            Nonaktifkan Kartu Saat Ini
+                        </Button>
+                    </div>
+                    <Input
+                        id="rfid_uid"
+                        v-model="form.rfid_uid"
+                        inputmode="numeric"
+                        maxlength="10"
+                        placeholder="Tap kartu RFID atau ketik 10 digit UID (misal 0012345678)"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        {{
+                            editingId !== null
+                                ? 'Isi UID baru untuk mengganti kartu aktif, atau biarkan kosong untuk mempertahankan kartu yang ada.'
+                                : 'Boleh dikosongkan jika kartu belum tersedia.'
+                        }}
+                    </p>
+                    <InputError :message="form.errors.rfid_uid" />
                 </div>
                 <DialogFooter class="sm:col-span-2">
                     <Button type="button" variant="outline" @click="modalOpen = false">Batal</Button>

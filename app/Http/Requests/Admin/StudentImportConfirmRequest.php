@@ -27,6 +27,7 @@ class StudentImportConfirmRequest extends FormRequest
             'rows.*.birth_date' => ['required', 'date'],
             'rows.*.gender' => ['required', Rule::enum(Gender::class)],
             'rows.*.classroom_id' => ['required', 'exists:classrooms,id'],
+            'rows.*.rfid_uid' => ['nullable', 'string', 'distinct', 'regex:/^\d{10}$/'],
         ];
     }
 }

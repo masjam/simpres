@@ -2,14 +2,18 @@
 
 namespace App\Actions\Student;
 
+use App\Actions\RfidCard\AssignRfidCardAction;
 use App\Enums\StudentStatus;
 use App\Models\Classroom;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpsertStudentAction
 {
+    public function __construct(private AssignRfidCardAction $assignRfidCard) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -17,7 +21,8 @@ class UpsertStudentAction
     {
         return DB::transaction(function () use ($data, $student): Student {
             $classroomId = $data['classroom_id'] ?? null;
-            unset($data['classroom_id']);
+            $rfidUid = isset($data['rfid_uid']) ? trim((string) $data['rfid_uid']) : null;
+            unset($data['classroom_id'], $data['rfid_uid']);
 
             if ($student === null) {
                 $data['status'] ??= StudentStatus::Active->value;
@@ -46,7 +51,25 @@ class UpsertStudentAction
                 );
             }
 
-            return $student->fresh(['activeEnrollment.classroom']);
+            if ($rfidUid !== null && $rfidUid !== '') {
+                $currentActiveUid = $student->activeRfidCard()->value('uid');
+
+                if ($currentActiveUid !== $rfidUid) {
+                    try {
+                        $this->assignRfidCard->execute($student, $rfidUid);
+                    } catch (ValidationException $e) {
+                        if (isset($e->errors()['uid'])) {
+                            throw ValidationException::withMessages([
+                                'rfid_uid' => $e->errors()['uid'],
+                            ]);
+                        }
+
+                        throw $e;
+                    }
+                }
+            }
+
+            return $student->fresh(['activeEnrollment.classroom', 'activeRfidCard']);
         });
     }
 }

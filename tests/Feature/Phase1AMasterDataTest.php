@@ -116,7 +116,7 @@ test('admin can download template, preview excel import preserving leading zero,
 
     $spreadsheet = new Spreadsheet;
     $sheet = $spreadsheet->getActiveSheet();
-    $sheet->fromArray(['nis', 'nisn', 'nama_lengkap', 'nama_panggilan', 'ejaan_pengucapan', 'tanggal_lahir', 'jenis_kelamin', 'kelas'], null, 'A1');
+    $sheet->fromArray(['nis', 'nisn', 'nama_lengkap', 'nama_panggilan', 'ejaan_pengucapan', 'tanggal_lahir', 'jenis_kelamin', 'kelas', 'uid_rfid'], null, 'A1');
     $sheet->setCellValueExplicit('A2', '001234', DataType::TYPE_STRING);
     $sheet->setCellValueExplicit('B2', '0134567890', DataType::TYPE_STRING);
     $sheet->setCellValue('C2', 'Muhammad Afnan');
@@ -125,12 +125,20 @@ test('admin can download template, preview excel import preserving leading zero,
     $sheet->setCellValue('F2', '2017-05-14');
     $sheet->setCellValue('G2', 'L');
     $sheet->setCellValue('H2', '3C');
+    $sheet->setCellValueExplicit('I2', '0012345678', DataType::TYPE_STRING);
 
-    $sheet->setCellValueExplicit('A3', '009999', DataType::TYPE_STRING);
-    $sheet->setCellValue('C3', 'Siswa Salah Kelas');
-    $sheet->setCellValue('F3', '2017-01-01');
+    $sheet->setCellValueExplicit('A3', '001235', DataType::TYPE_STRING);
+    $sheet->setCellValue('C3', 'Siti Aminah');
+    $sheet->setCellValue('F3', '2017-06-20');
     $sheet->setCellValue('G3', 'P');
-    $sheet->setCellValue('H3', '9Z');
+    $sheet->setCellValue('H3', '3C');
+
+    $sheet->setCellValueExplicit('A4', '009999', DataType::TYPE_STRING);
+    $sheet->setCellValue('C4', 'Siswa Salah Kelas');
+    $sheet->setCellValue('F4', '2017-01-01');
+    $sheet->setCellValue('G4', 'P');
+    $sheet->setCellValue('H4', '9Z');
+    $sheet->setCellValueExplicit('I4', '12345', DataType::TYPE_STRING);
 
     $tempPath = tempnam(sys_get_temp_dir(), 'stu').'.xlsx';
     (new Xlsx($spreadsheet))->save($tempPath);
@@ -143,10 +151,12 @@ test('admin can download template, preview excel import preserving leading zero,
 
     $previewData = $previewResponse->viewData('page')['props']['preview'];
 
-    expect($previewData['total_rows'])->toBe(2)
-        ->and($previewData['valid_rows'])->toHaveCount(1)
+    expect($previewData['total_rows'])->toBe(3)
+        ->and($previewData['valid_rows'])->toHaveCount(2)
         ->and($previewData['valid_rows'][0]['nis'])->toBe('001234')
         ->and($previewData['valid_rows'][0]['nisn'])->toBe('0134567890')
+        ->and($previewData['valid_rows'][0]['rfid_uid'])->toBe('0012345678')
+        ->and($previewData['valid_rows'][1]['rfid_uid'])->toBeNull()
         ->and($previewData['errors'])->toHaveCount(1);
 
     $this->actingAs($admin)
@@ -155,10 +165,14 @@ test('admin can download template, preview excel import preserving leading zero,
         ->assertRedirect(route('admin.students.index'));
 
     $student = Student::query()->where('nis', '001234')->first();
+    $studentWithoutCard = Student::query()->where('nis', '001235')->first();
     expect($student)->not->toBeNull()
         ->and($student->nisn)->toBe('0134567890')
         ->and($student->gender)->toBe(Gender::Male)
-        ->and($student->activeEnrollment?->classroom_id)->toBe($classroom->id);
+        ->and($student->activeEnrollment?->classroom_id)->toBe($classroom->id)
+        ->and($student->activeRfidCard?->uid)->toBe('0012345678')
+        ->and($studentWithoutCard)->not->toBeNull()
+        ->and($studentWithoutCard->activeRfidCard)->toBeNull();
 
     @unlink($tempPath);
 });
@@ -222,4 +236,74 @@ test('students index supports selectable per_page including 10 and all', functio
     $resAll = $this->actingAs($admin)->get(route('admin.students.index', ['per_page' => 'all']))->assertOk();
     $propAll = $resAll->viewData('page')['props']['students'];
     expect($propAll['data'])->toHaveCount(14);
+});
+
+test('admin can register, update, and search student rfid card from student crud', function () {
+    $admin = createVerifiedAdmin();
+    $year = AcademicYear::factory()->active()->create();
+    $classroom = Classroom::factory()->create(['academic_year_id' => $year->id, 'name' => '1A']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.students.store'), [
+            'nis' => '005001',
+            'name' => 'Budi Santoso',
+            'birth_date' => '2018-04-10',
+            'gender' => 'L',
+            'classroom_id' => $classroom->id,
+            'rfid_uid' => '0009998881',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('admin.students.index'));
+
+    $student = Student::query()->where('nis', '005001')->firstOrFail();
+    expect($student->activeRfidCard?->uid)->toBe('0009998881');
+
+    // Updating student without rfid_uid keeps existing active card intact
+    $this->actingAs($admin)
+        ->put(route('admin.students.update', $student), [
+            'nis' => '005001',
+            'name' => 'Budi Santoso Updated',
+            'birth_date' => '2018-04-10',
+            'gender' => 'L',
+            'classroom_id' => $classroom->id,
+            'rfid_uid' => '',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($student->fresh()->activeRfidCard?->uid)->toBe('0009998881');
+
+    // Replacing with a new rfid_uid deactivates old card and activates new card
+    $this->actingAs($admin)
+        ->put(route('admin.students.update', $student), [
+            'nis' => '005001',
+            'name' => 'Budi Santoso Updated',
+            'birth_date' => '2018-04-10',
+            'gender' => 'L',
+            'classroom_id' => $classroom->id,
+            'rfid_uid' => '0009998882',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($student->fresh()->activeRfidCard?->uid)->toBe('0009998882')
+        ->and($student->rfidCards()->where('uid', '0009998881')->value('status')->value)->toBe('inactive');
+
+    // Another student cannot use an active rfid_uid
+    $this->actingAs($admin)
+        ->post(route('admin.students.store'), [
+            'nis' => '005002',
+            'name' => 'Sari Dewi',
+            'birth_date' => '2018-05-12',
+            'gender' => 'P',
+            'classroom_id' => $classroom->id,
+            'rfid_uid' => '0009998882',
+        ])
+        ->assertSessionHasErrors('rfid_uid');
+
+    // Searching by RFID UID on students.index returns matching student
+    $searchRes = $this->actingAs($admin)
+        ->get(route('admin.students.index', ['search' => '0009998882']))
+        ->assertOk();
+    $rows = $searchRes->viewData('page')['props']['students']['data'];
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['nis'])->toBe('005001');
 });

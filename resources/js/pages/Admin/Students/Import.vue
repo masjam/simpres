@@ -24,6 +24,7 @@ type ValidRow = {
     gender: string;
     classroom_id: number;
     classroom_name: string;
+    rfid_uid: string | null;
 };
 
 type ErrorRow = {
@@ -162,6 +163,7 @@ const confirmImport = () => {
                                 <th class="px-4 py-2.5">Tgl Lahir</th>
                                 <th class="px-4 py-2.5">L/P</th>
                                 <th class="px-4 py-2.5">Kelas</th>
+                                <th class="px-4 py-2.5">UID RFID</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border">
@@ -172,6 +174,7 @@ const confirmImport = () => {
                                 <td class="px-4 py-2.5">{{ row.birth_date }}</td>
                                 <td class="px-4 py-2.5">{{ row.gender }}</td>
                                 <td class="px-4 py-2.5">{{ row.classroom_name }}</td>
+                                <td class="px-4 py-2.5 font-mono text-xs">{{ row.rfid_uid ?? '-' }}</td>
                             </tr>
                         </tbody>
                     </table>

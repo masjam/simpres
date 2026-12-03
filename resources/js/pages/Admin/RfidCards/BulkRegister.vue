@@ -8,8 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index as cardsIndex } from '@/routes/admin/rfid-cards';
 import { index, store } from '@/routes/admin/rfid-cards/bulk';
+import { index as studentsIndex } from '@/routes/admin/students';
 
 type ClassroomOption = { id: number; name: string; grade_level: number };
 type StudentRow = {
@@ -28,8 +28,8 @@ const props = defineProps<{
 defineOptions({
     layout: {
         breadcrumbs: [
-            { title: 'Kartu RFID', href: cardsIndex() },
-            { title: 'Pendaftaran Massal', href: index() },
+            { title: 'Data Siswa', href: studentsIndex() },
+            { title: 'Pendaftaran Kartu Massal', href: index() },
         ],
     },
 });

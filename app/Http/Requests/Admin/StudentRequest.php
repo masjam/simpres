@@ -30,6 +30,15 @@ class StudentRequest extends FormRequest
             'gender' => ['required', Rule::enum(Gender::class)],
             'status' => ['nullable', Rule::enum(StudentStatus::class)],
             'classroom_id' => ['required', 'exists:classrooms,id'],
+            'rfid_uid' => ['nullable', 'string', 'regex:/^\d{10}$/'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'rfid_uid.regex' => 'UID kartu RFID harus tepat 10 digit angka (125 kHz).',
         ];
     }
 }

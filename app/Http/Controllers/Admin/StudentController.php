@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Student\PromoteStudentsAction;
 use App\Actions\Student\UpsertStudentAction;
+use App\Enums\RfidCardStatus;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentPromoteRequest;
@@ -25,13 +26,17 @@ class StudentController extends Controller
         $activeYearId = AcademicYear::query()->where('is_active', true)->value('id');
 
         $studentsQuery = Student::query()
-            ->with(['activeEnrollment.classroom:id,name,grade_level'])
+            ->with([
+                'activeEnrollment.classroom:id,name,grade_level',
+                'activeRfidCard:id,student_id,uid,status',
+            ])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = '%'.$request->string('search')->trim().'%';
                 $q->where(fn ($sub) => $sub
                     ->where('name', 'like', $search)
                     ->orWhere('nis', 'like', $search)
-                    ->orWhere('nisn', 'like', $search));
+                    ->orWhere('nisn', 'like', $search)
+                    ->orWhereHas('activeRfidCard', fn ($r) => $r->where('uid', 'like', $search)));
             })
             ->when($request->filled('classroom_id'), function ($q) use ($request) {
                 $q->whereHas('activeEnrollment', fn ($e) => $e->where('classroom_id', $request->integer('classroom_id')));
@@ -53,6 +58,10 @@ class StudentController extends Controller
             'students' => $students,
             'classrooms' => $classrooms,
             'statusOptions' => collect(StudentStatus::cases())->map(fn (StudentStatus $s) => [
+                'value' => $s->value,
+                'label' => $s->label(),
+            ])->values(),
+            'rfidStatusOptions' => collect(RfidCardStatus::cases())->map(fn (RfidCardStatus $s) => [
                 'value' => $s->value,
                 'label' => $s->label(),
             ])->values(),

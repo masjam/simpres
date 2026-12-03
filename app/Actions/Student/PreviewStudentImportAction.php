@@ -3,8 +3,10 @@
 namespace App\Actions\Student;
 
 use App\Enums\Gender;
+use App\Enums\RfidCardStatus;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
+use App\Models\RfidCard;
 use App\Models\Student;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -37,12 +39,15 @@ class PreviewStudentImportAction
             : collect();
 
         $existingNis = Student::query()->pluck('nis')->flip();
+        $activeRfidUids = RfidCard::query()
+            ->where('status', RfidCardStatus::Active->value)
+            ->pluck('student_id', 'uid');
 
         $binder = new class extends DefaultValueBinder
         {
             public function bindValue(Cell $cell, mixed $value): bool
             {
-                if (in_array($cell->getColumn(), ['A', 'B'], true) && $value !== null) {
+                if (in_array($cell->getColumn(), ['A', 'B', 'I'], true) && $value !== null) {
                     $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
 
                     return true;
@@ -61,6 +66,7 @@ class PreviewStudentImportAction
         $validRows = [];
         $errors = [];
         $seenNis = [];
+        $seenRfid = [];
         $totalRows = 0;
 
         foreach ($rows as $rowIndex => $row) {
@@ -76,8 +82,9 @@ class PreviewStudentImportAction
             $rawBirthDate = $row['F'] ?? '';
             $gender = strtoupper(trim((string) ($row['G'] ?? '')));
             $classroomName = trim((string) ($row['H'] ?? ''));
+            $rfidUid = trim((string) ($row['I'] ?? ''));
 
-            if ($nis === '' && $name === '' && $classroomName === '') {
+            if ($nis === '' && $name === '' && $classroomName === '' && $rfidUid === '') {
                 continue;
             }
 
@@ -121,6 +128,18 @@ class PreviewStudentImportAction
                 $seenNis[$nis] = true;
             }
 
+            if ($rfidUid !== '') {
+                if (! preg_match('/^\d{10}$/', $rfidUid)) {
+                    $rowErrors[] = 'UID kartu RFID harus tepat 10 digit angka (125 kHz).';
+                } elseif ($activeRfidUids->has($rfidUid)) {
+                    $rowErrors[] = "UID kartu RFID {$rfidUid} sedang aktif digunakan oleh siswa lain.";
+                } elseif (isset($seenRfid[$rfidUid])) {
+                    $rowErrors[] = "UID kartu RFID {$rfidUid} duplikat di dalam file.";
+                }
+
+                $seenRfid[$rfidUid] = true;
+            }
+
             if ($rowErrors !== []) {
                 $errors[] = [
                     'row' => $rowIndex,
@@ -143,6 +162,7 @@ class PreviewStudentImportAction
                 'gender' => $gender,
                 'classroom_id' => $classroomId,
                 'classroom_name' => $classroomName,
+                'rfid_uid' => $rfidUid !== '' ? $rfidUid : null,
             ];
         }
 

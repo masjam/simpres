@@ -26,6 +26,7 @@ class ImportStudentsAction
                     'birth_date' => $row['birth_date'],
                     'gender' => $row['gender'],
                     'classroom_id' => $row['classroom_id'],
+                    'rfid_uid' => $row['rfid_uid'] ?? null,
                 ]);
                 $count++;
             }

@@ -24,6 +24,7 @@ class StudentTemplateExport implements FromArray, ShouldAutoSize, WithColumnForm
             'tanggal_lahir',
             'jenis_kelamin',
             'kelas',
+            'uid_rfid',
         ];
     }
 
@@ -33,7 +34,7 @@ class StudentTemplateExport implements FromArray, ShouldAutoSize, WithColumnForm
     public function array(): array
     {
         return [
-            ['001234', '0134567890', 'Muhammad Afnan', 'Afnan', 'Afnan', '2017-05-14', 'L', '3C'],
+            ['001234', '0134567890', 'Muhammad Afnan', 'Afnan', 'Afnan', '2017-05-14', 'L', '3C', '0012345678'],
         ];
     }
 
@@ -45,6 +46,7 @@ class StudentTemplateExport implements FromArray, ShouldAutoSize, WithColumnForm
         return [
             'A' => NumberFormat::FORMAT_TEXT,
             'B' => NumberFormat::FORMAT_TEXT,
+            'I' => NumberFormat::FORMAT_TEXT,
         ];
     }
 }
