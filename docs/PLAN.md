@@ -503,9 +503,11 @@ Tidak ada route registrasi publik (`/register` dinonaktifkan). Semua route auten
 |---|---|---|
 | `GET / POST` | `/kiosk/pair` | Pemasangan token perangkat kiosk (sebelum token tersimpan) |
 | `GET` | `/kiosk` | Antarmuka kiosk presensi fullscreen |
-| `GET` | `/api/kiosk/bootstrap` | Unduh cache siswa aktif, jadwal, jadwal khusus, hari libur, dan `server_time` |
-| `POST` | `/api/kiosk/tap` | Simpan `tap_logs` (single/batch ber-UUID, `received_at`, `is_suspicious_time`) & rekalkulasi `attendances` |
-| `POST` | `/api/kiosk/photo` | Unggah foto webcam asinkron (non-blocking) |
+| `GET` | `/api/kiosk/bootstrap` | Unduh cache siswa aktif, jadwal, jadwal khusus & hari libur (≥ 7 hari ke depan), serta `server_time` |
+| `POST` | `/api/kiosk/tap` | Simpan `tap_logs` (single ber-UUID, `received_at`, `clock_offset_seconds`, `is_suspicious_time`) & rekalkulasi `attendances` |
+| `POST` | `/api/kiosk/sync-offline` | Sinkronisasi batch `tap_logs` offline secara idempoten per UUID & rekalkulasi `attendances` |
+| `POST` | `/api/kiosk/tap/{tapLog:uuid}/photo` | Unggah foto webcam asinkron (non-blocking) ke disk privat milik kiosk terkait |
+| `POST` | `/api/kiosk/verify-pin` | Verifikasi PIN petugas untuk penggantian mode masuk/pulang |
 | `GET` | `/api/kiosk/pickups` | Daftar antrean panggilan penjemputan aktif |
 
 ### C. Semua Pengguna Terautentikasi (Dashboard Dinamis per Peran)
@@ -616,8 +618,10 @@ Setiap fase wajib lulus **test Pest dan Laravel Pint** sebelum dinyatakan selesa
      - Validasi RFID 10 digit (pertahankan leading zero) dan aturan maksimal 1 kartu aktif per siswa.
      - Impor Excel siswa (validasi & pratinjau galat), kenaikan kelas massal, cakupan `holidays.grade_level` nullable, dan pairing/pencabutan token kiosk.
 
-3. **Fase 2 — Kiosk Presensi, `tap_logs`, Offline Queue & PWA**
-   - *Implementasi*: UI kiosk ceria fullscreen, USB RFID listener, webcam + upload foto asinkron, pencatatan `tap_logs` (`received_at`, `clock_offset_seconds`, `is_suspicious_time`) dan rekalkulasi `attendances` (`is_status_locked`, `is_check_in_locked`, `is_check_out_locked`), tap pertama `>= check_out_start` (`not_checked_in` dengan status `Hadir` sementara & kebal job `Alpa`), tap < 30 menit diabaikan, tap ≥ 30 menit sebelum jendela pulang (`early_leave` pending), tap ulang di jendela pulang menghapus pending, `special_schedules` pada hari libur tetap `counts_toward_attendance = false`, hari libur/Sabtu tanpa jadwal khusus tanpa Terlambat/Alpa/pembinaan, warning Sakit/Izin, IndexedDB offline sync, PWA.
+3. **Fase 2 — Kiosk Presensi, `tap_logs`, Offline Queue & PWA (2A, 2B, 2C)**
+   - **2A (API & Rekalkulasi)**: API `/api/kiosk/bootstrap`, `/api/kiosk/tap`, `/api/kiosk/sync-offline`, `/api/kiosk/tap/{tapLog:uuid}/photo` (disk privat & verifikasi kepemilikan kiosk), `/api/kiosk/verify-pin` dengan middleware `kiosk.auth`; `ResolveScheduleForDateAction` & `RecalculateAttendanceFromTapLogsAction` dengan transaksi + row lock, beserta test Pest lengkap.
+   - **2B (UI Kiosk, RFID, Webcam)**: UI kiosk ceria fullscreen landscape, USB RFID keyboard listener, webcam + upload foto asinkron, penggantian mode masuk/pulang dilindungi PIN petugas, dan mode simulasi tap khusus lingkungan lokal.
+   - **2C (Offline Queue & PWA)**: Cache IndexedDB siswa & jadwal (≥ 7 hari ke depan), antrean tap & foto offline (hapus hanya setelah UUID & foto terkonfirmasi server, retry item gagal), indikator koneksi & jumlah antrean/gagal, serta PWA (`manifest.webmanifest` + Service Worker).
    - *Test Pest*:
      - Idempotensi `tap_logs.uuid` (duplikat sync tidak membuat tap ganda).
      - Urutan kronologis tap offline out-of-order, tap offline pasca-Alpa, dan perlindungan 3 kunci manual (`is_status_locked`, `is_check_in_locked`, `is_check_out_locked`).
