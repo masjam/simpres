@@ -90,13 +90,19 @@ const applySearch = () => {
 <template>
     <Head title="Kartu RFID" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Kartu RFID Siswa"
+            description="Format UID 10 digit (125 kHz). Maksimal 1 kartu aktif per siswa; kartu lama dapat diaktifkan kembali atau dihapus."
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Kartu RFID Siswa"
-                description="Format UID 10 digit (125 kHz). Maksimal 1 kartu aktif per siswa; kartu lama dapat diaktifkan kembali atau dihapus."
-            />
-            <div class="flex flex-wrap gap-2">
+            <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
+                <Input v-model="search" class="w-56 sm:w-64" placeholder="Cari UID, NIS, atau nama siswa..." />
+                <Button type="submit" variant="outline">Cari</Button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2">
                 <Button as-child variant="outline">
                     <Link :href="bulkIndex()">
                         <ScanLine class="mr-2 h-4 w-4" />
@@ -109,11 +115,6 @@ const applySearch = () => {
                 </Button>
             </div>
         </div>
-
-        <form @submit.prevent="applySearch" class="flex max-w-sm gap-2">
-            <Input v-model="search" placeholder="Cari UID, NIS, atau nama siswa..." />
-            <Button type="submit" variant="outline">Cari</Button>
-        </form>
 
         <EmptyState
             v-if="cards.data.length === 0"

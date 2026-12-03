@@ -124,19 +124,20 @@ const applySearch = () => {
 <template>
     <Head title="Guru & Staf" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading title="Guru & Staf" description="Kelola akun guru, wali kelas, guru piket, BK, dan penugasan kelas" />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading title="Guru & Staf" description="Kelola akun guru, wali kelas, guru piket, BK, dan penugasan kelas" />
+            <form @submit.prevent="applySearch" class="flex flex-wrap items-center gap-2">
+                <Input v-model="search" class="w-56 sm:w-64" placeholder="Cari nama atau email..." />
+                <Button type="submit" variant="outline">Cari</Button>
+            </form>
+
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Guru / Staf
             </Button>
         </div>
-
-        <form @submit.prevent="applySearch" class="flex max-w-sm gap-2">
-            <Input v-model="search" placeholder="Cari nama atau email..." />
-            <Button type="submit" variant="outline">Cari</Button>
-        </form>
 
         <EmptyState
             v-if="teachers.data.length === 0"
