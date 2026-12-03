@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\AttendanceScheduleController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\CoachingRuleController;
 use App\Http\Controllers\Admin\CoachingTypeController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\KioskDeviceController;
 use App\Http\Controllers\Admin\ParentController;
 use App\Http\Controllers\Admin\RfidCardController;
+use App\Http\Controllers\Admin\SchoolSettingController;
 use App\Http\Controllers\Admin\SemesterController;
 use App\Http\Controllers\Admin\SpecialScheduleController;
 use App\Http\Controllers\Admin\StudentController;
@@ -67,4 +69,8 @@ Route::middleware(['auth', 'two_factor.admin', 'role:admin'])
             ->name('students.activation-code');
         Route::get('classrooms/{classroom}/activation-codes/export', [ParentController::class, 'exportClassroomCodes'])
             ->name('classrooms.activation-codes.export');
+
+        Route::get('settings', [SchoolSettingController::class, 'index'])->name('settings.index');
+        Route::put('settings', [SchoolSettingController::class, 'update'])->name('settings.update');
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });

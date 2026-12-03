@@ -9,14 +9,17 @@ import {
     CalendarRange,
     ClipboardCheck,
     Clock,
+    Download,
     FileSpreadsheet,
     GraduationCap,
     HeartHandshake,
+    History,
     LayoutGrid,
     ListChecks,
     MonitorSmartphone,
     Radar,
     School,
+    Settings,
     SlidersHorizontal,
     UserPlus,
     Users,
@@ -36,6 +39,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as academicYearsIndex } from '@/routes/admin/academic-years';
+import { index as auditLogsIndex } from '@/routes/admin/audit-logs';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
 import { index as coachingRulesIndex } from '@/routes/admin/coaching-rules';
 import { index as coachingTypesIndex } from '@/routes/admin/coaching-types';
@@ -43,6 +47,7 @@ import { index as holidaysIndex } from '@/routes/admin/holidays';
 import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
+import { index as settingsIndex } from '@/routes/admin/settings';
 import { index as specialSchedulesIndex } from '@/routes/admin/special-schedules';
 import { index as studentsIndex } from '@/routes/admin/students';
 import { index as studentsPromoteIndex } from '@/routes/admin/students/promote';
@@ -54,6 +59,7 @@ import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/paren
 import { today as picketToday } from '@/routes/picket';
 import { index as picketCoachingsIndex } from '@/routes/picket/coachings';
 import { coaching as coachingReport, daily as dailyReport, lateHistory as lateHistoryReport, monthly as monthlyReport } from '@/routes/reports';
+import { index as reportExportsIndex } from '@/routes/reports/exports';
 import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
 import type { NavItem } from '@/types';
 
@@ -92,6 +98,8 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
             { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
+            { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
+            { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
         );
     }
 
@@ -112,6 +120,8 @@ const mainNavItems = computed<NavItem[]>(() => {
         items.push(
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
             { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
+            { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
+            { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
         );
     }
 
@@ -133,6 +143,12 @@ const mainNavItems = computed<NavItem[]>(() => {
     if (isAdmin.value || isPrincipal.value || isPicket.value || isCounselor.value) {
         items.push(
             { title: 'Rekap Pembinaan', href: coachingReport(), icon: HeartHandshake },
+        );
+    }
+
+    if (isAdmin.value || isPrincipal.value || isHomeroom.value || isPicket.value || isCounselor.value) {
+        items.push(
+            { title: 'Riwayat Ekspor', href: reportExportsIndex(), icon: Download },
         );
     }
 

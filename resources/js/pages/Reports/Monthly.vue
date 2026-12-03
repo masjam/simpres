@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { Download } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import { Button } from '@/components/ui/button';
-import { monthly } from '@/routes/reports';
+import { exportMethod as exportReport, monthly } from '@/routes/reports';
 
 type ClassroomOption = { id: number; name: string };
 type DayMeta = { day: number; date: string; day_label: string; is_holiday: boolean; holiday_name: string | null };
@@ -69,6 +70,17 @@ const applyFilter = () => {
         { preserveState: true, replace: true },
     );
 };
+
+const requestExport = (format: 'pdf' | 'excel', paperSize?: 'a4' | 'f4') => {
+    router.post(exportReport().url, {
+        type: 'monthly',
+        format,
+        paper_size: paperSize,
+        year: year.value,
+        month: month.value,
+        classroom_id: classroomId.value ? Number(classroomId.value) : null,
+    });
+};
 </script>
 
 <template>
@@ -80,23 +92,40 @@ const applyFilter = () => {
             :description="`${report.month_label} · Hari efektif sekolah: ${report.effective_school_days} hari (hari libur/Sabtu tanpa jadwal tidak dihitung)`"
         />
 
-        <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
-            <select v-model.number="month" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
-                <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
-            </select>
-            <input
-                v-model.number="year"
-                type="number"
-                min="2024"
-                max="2100"
-                class="flex h-9 w-24 rounded-md border border-input bg-background px-3 py-1 text-sm"
-            />
-            <select v-model="classroomId" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
-                <option v-if="canSelectAllClassrooms" value="">Semua Kelas</option>
-                <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-            </select>
-            <Button type="submit" variant="outline">Tampilkan</Button>
-        </form>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
+                <select v-model.number="month" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
+                    <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
+                </select>
+                <input
+                    v-model.number="year"
+                    type="number"
+                    min="2024"
+                    max="2100"
+                    class="flex h-9 w-24 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                />
+                <select v-model="classroomId" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
+                    <option v-if="canSelectAllClassrooms" value="">Semua Kelas</option>
+                    <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+                </select>
+                <Button type="submit" variant="outline">Tampilkan</Button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" @click="requestExport('pdf', 'a4')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    PDF A4
+                </Button>
+                <Button size="sm" variant="outline" @click="requestExport('pdf', 'f4')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    PDF F4
+                </Button>
+                <Button size="sm" variant="outline" @click="requestExport('excel')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    Excel
+                </Button>
+            </div>
+        </div>
 
         <EmptyState
             v-if="report.rows.length === 0"

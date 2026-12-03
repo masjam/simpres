@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { Download } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { lateHistory } from '@/routes/reports';
+import { exportMethod as exportReport, lateHistory } from '@/routes/reports';
 
 type ClassroomOption = { id: number; name: string };
 type Row = {
@@ -53,6 +54,17 @@ const applyFilter = () => {
         { preserveState: true, replace: true },
     );
 };
+
+const requestExport = (format: 'pdf' | 'excel', paperSize?: 'a4' | 'f4') => {
+    router.post(exportReport().url, {
+        type: 'late_history',
+        format,
+        paper_size: paperSize,
+        start_date: startDate.value,
+        end_date: endDate.value,
+        classroom_id: classroomId.value ? Number(classroomId.value) : null,
+    });
+};
 </script>
 
 <template>
@@ -61,15 +73,32 @@ const applyFilter = () => {
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <Heading title="Riwayat Keterlambatan" :description="`Periode ${report.start_date} s.d. ${report.end_date}`" />
 
-        <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
-            <Input v-model="startDate" type="date" class="w-40" />
-            <Input v-model="endDate" type="date" class="w-40" />
-            <select v-model="classroomId" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
-                <option v-if="canSelectAllClassrooms" value="">Semua Kelas</option>
-                <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-            </select>
-            <Button type="submit" variant="outline">Tampilkan</Button>
-        </form>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <form @submit.prevent="applyFilter" class="flex flex-wrap items-center gap-2">
+                <Input v-model="startDate" type="date" class="w-40" />
+                <Input v-model="endDate" type="date" class="w-40" />
+                <select v-model="classroomId" class="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm">
+                    <option v-if="canSelectAllClassrooms" value="">Semua Kelas</option>
+                    <option v-for="c in classrooms" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+                </select>
+                <Button type="submit" variant="outline">Tampilkan</Button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" @click="requestExport('pdf', 'a4')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    PDF A4
+                </Button>
+                <Button size="sm" variant="outline" @click="requestExport('pdf', 'f4')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    PDF F4
+                </Button>
+                <Button size="sm" variant="outline" @click="requestExport('excel')">
+                    <Download class="mr-1.5 h-3.5 w-3.5" />
+                    Excel
+                </Button>
+            </div>
+        </div>
 
         <div class="grid gap-3 sm:grid-cols-3">
             <div class="rounded-xl border border-border bg-card p-3.5">
