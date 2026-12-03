@@ -74,15 +74,15 @@ const openEdit = (item: SpecialScheduleRow) => {
 };
 
 const submit = () => {
-    const transformer = (data: typeof form) => ({
+    const transformed = form.transform((data) => ({
         ...data,
         grade_level: data.grade_level === '' ? null : Number(data.grade_level),
-    });
+    }));
 
     if (editingId.value !== null) {
-        form.transform(transformer).put(update(editingId.value).url, { onSuccess: () => { modalOpen.value = false; } });
+        transformed.put(update(editingId.value).url, { onSuccess: () => { modalOpen.value = false; } });
     } else {
-        form.transform(transformer).post(store().url, { onSuccess: () => { modalOpen.value = false; } });
+        transformed.post(store().url, { onSuccess: () => { modalOpen.value = false; } });
     }
 };
 
