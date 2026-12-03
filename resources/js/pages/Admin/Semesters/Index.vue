@@ -88,9 +88,12 @@ const confirmDelete = () => {
 <template>
     <Head title="Semester" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading title="Semester" description="Kelola semester ganjil dan genap pada setiap tahun ajaran" />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading title="Semester" description="Kelola semester ganjil dan genap pada setiap tahun ajaran" />
+            <PaginationControls v-if="semesters.data.length > 0" :paginator="semesters" compact />
+            <div v-else />
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Semester
@@ -104,7 +107,6 @@ const confirmDelete = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="semesters" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

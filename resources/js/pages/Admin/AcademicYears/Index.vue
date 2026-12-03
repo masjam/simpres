@@ -99,12 +99,15 @@ const confirmDelete = () => {
 <template>
     <Head title="Tahun Ajaran" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Tahun Ajaran"
+            description="Kelola periode tahun ajaran sekolah dan aktifkan tahun ajaran berjalan"
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Tahun Ajaran"
-                description="Kelola periode tahun ajaran sekolah dan aktifkan tahun ajaran berjalan"
-            />
+            <PaginationControls v-if="academicYears.data.length > 0" :paginator="academicYears" compact />
+            <div v-else />
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Tahun Ajaran
@@ -118,7 +121,6 @@ const confirmDelete = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="academicYears" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

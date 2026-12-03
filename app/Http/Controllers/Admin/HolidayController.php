@@ -12,12 +12,13 @@ use App\Models\Holiday;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HolidayController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', Holiday::class);
 
@@ -68,10 +69,24 @@ class HolidayController extends Controller
 
         usort($grouped, fn (array $a, array $b) => strcmp($b['start_date'], $a['start_date']));
 
+        $total = count($grouped);
+        $rawPerPage = $request->query('per_page');
+        $perPage = $rawPerPage === 'all'
+            ? max(1, $total)
+            : (in_array((int) $rawPerPage, [10, 15, 25, 50, 100], true) ? (int) $rawPerPage : 15);
+        $currentPage = max(1, (int) $request->query('page', 1));
+        $items = array_slice($grouped, ($currentPage - 1) * $perPage, $perPage);
+
+        $paginator = (new LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()],
+        ))->withQueryString();
+
         return Inertia::render('Admin/Holidays/Index', [
-            'holidays' => [
-                'data' => $grouped,
-            ],
+            'holidays' => $paginator,
         ]);
     }
 

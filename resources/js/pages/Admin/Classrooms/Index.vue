@@ -96,9 +96,12 @@ const confirmDelete = () => {
 <template>
     <Head title="Kelas & Rombel" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading title="Kelas & Rombel" description="Kelola tingkat kelas, nama rombel, dan wali kelas" />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading title="Kelas & Rombel" description="Kelola tingkat kelas, nama rombel, dan wali kelas" />
+            <PaginationControls v-if="classrooms.data.length > 0" :paginator="classrooms" compact />
+            <div v-else />
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Kelas
@@ -112,7 +115,6 @@ const confirmDelete = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="classrooms" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

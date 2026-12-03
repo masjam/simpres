@@ -6,6 +6,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -26,7 +27,7 @@ type ScheduleRow = {
 };
 
 defineProps<{
-    schedules: ScheduleRow[];
+    schedules: PaginatedData<ScheduleRow>;
 }>();
 
 defineOptions({
@@ -96,12 +97,15 @@ const confirmDelete = () => {
 <template>
     <Head title="Jadwal Presensi" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Jadwal Presensi Reguler"
+            description="Atur jam masuk, batas tepat waktu, toleransi keterlambatan, dan jendela pulang per hari & tingkat kelas"
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Jadwal Presensi Reguler"
-                description="Atur jam masuk, batas tepat waktu, toleransi keterlambatan, dan jendela pulang per hari & tingkat kelas"
-            />
+            <PaginationControls v-if="schedules.data.length > 0" :paginator="schedules" compact />
+            <div v-else />
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Atur Jadwal
@@ -109,54 +113,58 @@ const confirmDelete = () => {
         </div>
 
         <EmptyState
-            v-if="schedules.length === 0"
+            v-if="schedules.data.length === 0"
             title="Belum ada jadwal presensi"
             description="Tambahkan jadwal masuk dan pulang melalui tombol Atur Jadwal."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
-                    <tr>
-                        <th class="px-4 py-3 font-medium">Hari</th>
-                        <th class="px-4 py-3 font-medium">Tingkat</th>
-                        <th class="px-4 py-3 font-medium">Masuk</th>
-                        <th class="px-4 py-3 font-medium">Toleransi</th>
-                        <th class="px-4 py-3 font-medium">Pulang</th>
-                        <th class="px-4 py-3 font-medium">Status</th>
-                        <th class="px-4 py-3 text-right font-medium">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    <tr v-for="item in schedules" :key="item.id">
-                        <td class="px-4 py-3 font-medium">{{ dayLabels[item.day_of_week] }}</td>
-                        <td class="px-4 py-3">Kelas {{ item.grade_level }}</td>
-                        <td class="px-4 py-3 font-mono text-xs">
-                            {{ item.check_in_start.slice(0, 5) }} - {{ item.on_time_until.slice(0, 5) }}
-                        </td>
-                        <td class="px-4 py-3">{{ item.late_tolerance_minutes }} menit</td>
-                        <td class="px-4 py-3 font-mono text-xs">
-                            {{ item.check_out_start.slice(0, 5) }} - {{ item.check_out_end.slice(0, 5) }}
-                        </td>
-                        <td class="px-4 py-3">
-                            <Badge :variant="item.is_active ? 'default' : 'secondary'">
-                                {{ item.is_active ? 'Aktif' : 'Nonaktif' }}
-                            </Badge>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <Button size="sm" variant="ghost" @click="openEdit(item)">
-                                    <Pencil class="h-3.5 w-3.5" />
-                                </Button>
-                                <Button size="sm" variant="ghost" class="text-destructive" @click="deleteTarget = item">
-                                    <Trash2 class="h-3.5 w-3.5" />
-                                </Button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <template v-else>
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Hari</th>
+                            <th class="px-4 py-3 font-medium">Tingkat</th>
+                            <th class="px-4 py-3 font-medium">Masuk</th>
+                            <th class="px-4 py-3 font-medium">Toleransi</th>
+                            <th class="px-4 py-3 font-medium">Pulang</th>
+                            <th class="px-4 py-3 font-medium">Status</th>
+                            <th class="px-4 py-3 text-right font-medium">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="item in schedules.data" :key="item.id">
+                            <td class="px-4 py-3 font-medium">{{ dayLabels[item.day_of_week] }}</td>
+                            <td class="px-4 py-3">Kelas {{ item.grade_level }}</td>
+                            <td class="px-4 py-3 font-mono text-xs">
+                                {{ item.check_in_start.slice(0, 5) }} - {{ item.on_time_until.slice(0, 5) }}
+                            </td>
+                            <td class="px-4 py-3">{{ item.late_tolerance_minutes }} menit</td>
+                            <td class="px-4 py-3 font-mono text-xs">
+                                {{ item.check_out_start.slice(0, 5) }} - {{ item.check_out_end.slice(0, 5) }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <Badge :variant="item.is_active ? 'default' : 'secondary'">
+                                    {{ item.is_active ? 'Aktif' : 'Nonaktif' }}
+                                </Badge>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <Button size="sm" variant="ghost" @click="openEdit(item)">
+                                        <Pencil class="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button size="sm" variant="ghost" class="text-destructive" @click="deleteTarget = item">
+                                        <Trash2 class="h-3.5 w-3.5" />
+                                    </Button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <PaginationControls :paginator="schedules" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

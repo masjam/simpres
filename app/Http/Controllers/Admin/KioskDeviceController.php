@@ -7,29 +7,32 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\KioskDeviceRequest;
 use App\Models\KioskDevice;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class KioskDeviceController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', KioskDevice::class);
 
+        $query = KioskDevice::query()->orderByDesc('id');
+
+        $devices = $this->paginateWithPerPage($query, $request, 15)
+            ->through(fn (KioskDevice $d) => [
+                'id' => $d->id,
+                'name' => $d->name,
+                'location' => $d->location,
+                'is_active' => $d->is_active,
+                'is_paired' => $d->token_hash !== null,
+                'pairing_code_expires_at' => $d->pairing_code_expires_at?->toIso8601String(),
+                'last_seen_at' => $d->last_seen_at?->toIso8601String(),
+                'revoked_at' => $d->revoked_at?->toIso8601String(),
+            ]);
+
         return Inertia::render('Admin/KioskDevices/Index', [
-            'devices' => KioskDevice::query()
-                ->orderByDesc('id')
-                ->get()
-                ->map(fn (KioskDevice $d) => [
-                    'id' => $d->id,
-                    'name' => $d->name,
-                    'location' => $d->location,
-                    'is_active' => $d->is_active,
-                    'is_paired' => $d->token_hash !== null,
-                    'pairing_code_expires_at' => $d->pairing_code_expires_at?->toIso8601String(),
-                    'last_seen_at' => $d->last_seen_at?->toIso8601String(),
-                    'revoked_at' => $d->revoked_at?->toIso8601String(),
-                ]),
+            'devices' => $devices,
         ]);
     }
 

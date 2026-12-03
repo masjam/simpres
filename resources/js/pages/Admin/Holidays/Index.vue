@@ -6,6 +6,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ type HolidayRow = {
 };
 
 defineProps<{
-    holidays: { data: HolidayRow[] };
+    holidays: PaginatedData<HolidayRow>;
 }>();
 
 defineOptions({
@@ -104,12 +105,15 @@ const confirmDelete = () => {
 <template>
     <Head title="Hari Libur" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Hari Libur"
+            description="Hari Sabtu libur secara default. Tambahkan hari libur, libur semester, atau sinkronkan kalender Google ICS."
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Hari Libur"
-                description="Hari Sabtu libur secara default. Tambahkan hari libur, libur semester, atau sinkronkan kalender Google ICS."
-            />
+            <PaginationControls v-if="holidays.data.length > 0" :paginator="holidays" compact />
+            <div v-else />
             <div class="flex flex-wrap gap-2">
                 <Button variant="outline" @click="syncModalOpen = true">
                     <RefreshCw class="mr-1.5 h-4 w-4" />
@@ -132,34 +136,38 @@ const confirmDelete = () => {
             description="Tambahkan hari libur melalui tombol di atas atau sinkronkan kalender libur Indonesia."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
-                    <tr>
-                        <th class="px-4 py-3 font-medium">Tanggal</th>
-                        <th class="px-4 py-3 font-medium">Keterangan</th>
-                        <th class="px-4 py-3 font-medium">Cakupan</th>
-                        <th class="px-4 py-3 font-medium">Sumber</th>
-                        <th class="px-4 py-3 text-right font-medium">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    <tr v-for="item in holidays.data" :key="item.id">
-                        <td class="px-4 py-3 font-mono text-xs">
-                            {{ item.start_date === item.end_date ? item.start_date : `${item.start_date} s.d. ${item.end_date}` }}
-                        </td>
-                        <td class="px-4 py-3 font-medium">{{ item.name }}</td>
-                        <td class="px-4 py-3">{{ item.grade_level ? `Kelas ${item.grade_level}` : 'Semua Tingkat' }}</td>
-                        <td class="px-4 py-3 text-xs text-muted-foreground">{{ item.notes ?? 'Manual' }}</td>
-                        <td class="px-4 py-3 text-right">
-                            <Button size="sm" variant="ghost" class="text-destructive" @click="deleteTarget = item">
-                                <Trash2 class="h-3.5 w-3.5" />
-                            </Button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <template v-else>
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Tanggal</th>
+                            <th class="px-4 py-3 font-medium">Keterangan</th>
+                            <th class="px-4 py-3 font-medium">Cakupan</th>
+                            <th class="px-4 py-3 font-medium">Sumber</th>
+                            <th class="px-4 py-3 text-right font-medium">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="item in holidays.data" :key="item.id">
+                            <td class="px-4 py-3 font-mono text-xs">
+                                {{ item.start_date === item.end_date ? item.start_date : `${item.start_date} s.d. ${item.end_date}` }}
+                            </td>
+                            <td class="px-4 py-3 font-medium">{{ item.name }}</td>
+                            <td class="px-4 py-3">{{ item.grade_level ? `Kelas ${item.grade_level}` : 'Semua Tingkat' }}</td>
+                            <td class="px-4 py-3 text-xs text-muted-foreground">{{ item.notes ?? 'Manual' }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <Button size="sm" variant="ghost" class="text-destructive" @click="deleteTarget = item">
+                                    <Trash2 class="h-3.5 w-3.5" />
+                                </Button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <PaginationControls :paginator="holidays" />
+        </template>
     </div>
 
     <Dialog :open="singleModalOpen" @update:open="singleModalOpen = $event">

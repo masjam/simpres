@@ -6,6 +6,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,7 +32,7 @@ type DeviceRow = {
 };
 
 defineProps<{
-    devices: DeviceRow[];
+    devices: PaginatedData<DeviceRow>;
 }>();
 
 defineOptions({
@@ -86,12 +87,15 @@ const runConfirmAction = () => {
 <template>
     <Head title="Perangkat Kiosk" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Perangkat Kiosk"
+            description="Daftarkan komputer kiosk dan terbitkan kode pemasangan sekali pakai (/kiosk/pair)"
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Perangkat Kiosk"
-                description="Daftarkan komputer kiosk dan terbitkan kode pemasangan sekali pakai (/kiosk/pair)"
-            />
+            <PaginationControls v-if="devices.data.length > 0" :paginator="devices" compact />
+            <div v-else />
             <Button @click="modalOpen = true">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Daftarkan Perangkat
@@ -99,62 +103,66 @@ const runConfirmAction = () => {
         </div>
 
         <EmptyState
-            v-if="devices.length === 0"
+            v-if="devices.data.length === 0"
             title="Belum ada perangkat kiosk"
             description="Daftarkan perangkat kiosk untuk mendapatkan kode pemasangan."
         />
 
-        <div v-else class="overflow-x-auto rounded-xl border border-border bg-card">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-border bg-muted/40 text-muted-foreground">
-                    <tr>
-                        <th class="px-4 py-3 font-medium">Nama</th>
-                        <th class="px-4 py-3 font-medium">Lokasi</th>
-                        <th class="px-4 py-3 font-medium">Status</th>
-                        <th class="px-4 py-3 font-medium">Terakhir Aktif</th>
-                        <th class="px-4 py-3 text-right font-medium">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    <tr v-for="d in devices" :key="d.id">
-                        <td class="px-4 py-3 font-medium">{{ d.name }}</td>
-                        <td class="px-4 py-3 text-muted-foreground">{{ d.location ?? '-' }}</td>
-                        <td class="px-4 py-3">
-                            <Badge v-if="!d.is_active || d.revoked_at" variant="destructive">Dicabut</Badge>
-                            <Badge v-else-if="d.is_paired" variant="default">Terpasang</Badge>
-                            <Badge v-else variant="secondary">Menunggu Pairing</Badge>
-                        </td>
-                        <td class="px-4 py-3 text-xs text-muted-foreground">{{ d.last_seen_at ?? '-' }}</td>
-                        <td class="px-4 py-3 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <Button size="sm" variant="outline" @click="router.post(regenerateToken(d.id).url)">
-                                    <KeyRound class="mr-1 h-3.5 w-3.5" />
-                                    Kode Baru
-                                </Button>
-                                <Button
-                                    v-if="d.is_active && !d.revoked_at"
-                                    size="sm"
-                                    variant="outline"
-                                    class="text-destructive"
-                                    @click="confirmAction = { type: 'revoke', device: d }"
-                                >
-                                    <ShieldOff class="mr-1 h-3.5 w-3.5" />
-                                    Cabut
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    class="text-destructive"
-                                    @click="confirmAction = { type: 'delete', device: d }"
-                                >
-                                    <Trash2 class="h-3.5 w-3.5" />
-                                </Button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <template v-else>
+            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Nama</th>
+                            <th class="px-4 py-3 font-medium">Lokasi</th>
+                            <th class="px-4 py-3 font-medium">Status</th>
+                            <th class="px-4 py-3 font-medium">Terakhir Aktif</th>
+                            <th class="px-4 py-3 text-right font-medium">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="d in devices.data" :key="d.id">
+                            <td class="px-4 py-3 font-medium">{{ d.name }}</td>
+                            <td class="px-4 py-3 text-muted-foreground">{{ d.location ?? '-' }}</td>
+                            <td class="px-4 py-3">
+                                <Badge v-if="!d.is_active || d.revoked_at" variant="destructive">Dicabut</Badge>
+                                <Badge v-else-if="d.is_paired" variant="default">Terpasang</Badge>
+                                <Badge v-else variant="secondary">Menunggu Pairing</Badge>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-muted-foreground">{{ d.last_seen_at ?? '-' }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <Button size="sm" variant="outline" @click="router.post(regenerateToken(d.id).url)">
+                                        <KeyRound class="mr-1 h-3.5 w-3.5" />
+                                        Kode Baru
+                                    </Button>
+                                    <Button
+                                        v-if="d.is_active && !d.revoked_at"
+                                        size="sm"
+                                        variant="outline"
+                                        class="text-destructive"
+                                        @click="confirmAction = { type: 'revoke', device: d }"
+                                    >
+                                        <ShieldOff class="mr-1 h-3.5 w-3.5" />
+                                        Cabut
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        class="text-destructive"
+                                        @click="confirmAction = { type: 'delete', device: d }"
+                                    >
+                                        <Trash2 class="h-3.5 w-3.5" />
+                                    </Button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <PaginationControls :paginator="devices" />
+        </template>
     </div>
 
     <Dialog :open="modalOpen" @update:open="modalOpen = $event">

@@ -101,12 +101,15 @@ const confirmDelete = () => {
 <template>
     <Head title="Jadwal Khusus" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <Heading
+            title="Jadwal Khusus per Tanggal"
+            description="Atur jam masuk/pulang khusus untuk tanggal tertentu (mis. ujian atau kegiatan sekolah)"
+        />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <Heading
-                title="Jadwal Khusus per Tanggal"
-                description="Atur jam masuk/pulang khusus untuk tanggal tertentu (mis. ujian atau kegiatan sekolah)"
-            />
+            <PaginationControls v-if="specialSchedules.data.length > 0" :paginator="specialSchedules" compact />
+            <div v-else />
             <Button @click="openCreate">
                 <Plus class="mr-1.5 h-4 w-4" />
                 Tambah Jadwal Khusus
@@ -120,7 +123,6 @@ const confirmDelete = () => {
         />
 
         <template v-else>
-            <PaginationControls :paginator="specialSchedules" />
             <div class="overflow-x-auto rounded-xl border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/40 text-muted-foreground">

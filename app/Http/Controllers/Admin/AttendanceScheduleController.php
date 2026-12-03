@@ -6,20 +6,22 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AttendanceScheduleRequest;
 use App\Models\AttendanceSchedule;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AttendanceScheduleController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', AttendanceSchedule::class);
 
+        $query = AttendanceSchedule::query()
+            ->orderBy('day_of_week')
+            ->orderBy('grade_level');
+
         return Inertia::render('Admin/Schedules/Index', [
-            'schedules' => AttendanceSchedule::query()
-                ->orderBy('day_of_week')
-                ->orderBy('grade_level')
-                ->get(),
+            'schedules' => $this->paginateWithPerPage($query, $request, 15),
         ]);
     }
 
