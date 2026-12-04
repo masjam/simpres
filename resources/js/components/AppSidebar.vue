@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowUpCircle,
     BarChart3,
+    BellRing,
     CalendarCheck2,
     CalendarDays,
     CalendarOff,
@@ -58,6 +59,7 @@ import { index as homeroomStudentsIndex } from '@/routes/homeroom/students';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
 import { today as picketToday } from '@/routes/picket';
 import { index as picketCoachingsIndex } from '@/routes/picket/coachings';
+import { index as picketPickupsIndex } from '@/routes/picket/pickups';
 import { coaching as coachingReport, daily as dailyReport, lateHistory as lateHistoryReport, monthly as monthlyReport } from '@/routes/reports';
 import { index as reportExportsIndex } from '@/routes/reports/exports';
 import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
@@ -97,6 +99,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: 'Aturan Pembinaan', href: coachingRulesIndex(), icon: SlidersHorizontal },
             { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+            { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
             { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
             { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
             { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
@@ -119,6 +122,7 @@ const mainNavItems = computed<NavItem[]>(() => {
     if (isPicket.value && !isAdmin.value) {
         items.push(
             { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+            { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
             { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
             { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
             { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },

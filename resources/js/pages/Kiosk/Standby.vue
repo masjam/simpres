@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { Camera, CameraOff, CheckCircle2, AlertTriangle, XCircle, Sparkles } from '@lucide/vue';
+import { Camera, CameraOff, CheckCircle2, AlertTriangle, XCircle, Sparkles, Volume2 } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +20,7 @@ import {
     type BootstrapSpecialSchedule,
     type BootstrapStudent,
 } from '@/composables/useKioskOfflineQueue';
+import { useKioskPickupAnnouncer, type KioskPickupItem } from '@/composables/useKioskPickupAnnouncer';
 import { useKioskSound } from '@/composables/useKioskSound';
 import KioskLayout from '@/layouts/KioskLayout.vue';
 
@@ -98,6 +99,34 @@ let resultResetTimer: ReturnType<typeof setTimeout> | null = null;
 let clockInterval: ReturnType<typeof setInterval> | null = null;
 let bootstrapInterval: ReturnType<typeof setInterval> | null = null;
 let syncInterval: ReturnType<typeof setInterval> | null = null;
+let pickupInterval: ReturnType<typeof setInterval> | null = null;
+
+const { currentAnnouncement, enqueue: enqueuePickups } = useKioskPickupAnnouncer();
+const activePickups = ref<KioskPickupItem[]>([]);
+
+const fetchPickupQueue = async () => {
+    if (!isOnline.value) {
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/kiosk/pickups', {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) {
+            return;
+        }
+        const data = (await res.json()) as { pickups?: KioskPickupItem[] };
+        const items = Array.isArray(data.pickups) ? data.pickups : [];
+        activePickups.value = items;
+        if (items.length > 0) {
+            enqueuePickups(items);
+        }
+    } catch {
+        // Ignore transient network errors when polling pickup queue
+    }
+};
 
 const pinModalOpen = ref(false);
 const pinInput = ref('');
@@ -640,8 +669,15 @@ onMounted(async () => {
         }
     }, 30 * 1000);
 
+    pickupInterval = setInterval(() => {
+        if (isOnline.value) {
+            void fetchPickupQueue();
+        }
+    }, 5_000);
+
     if (isOnline.value) {
         void fetchBootstrap();
+        void fetchPickupQueue();
     }
     void startCamera();
     focusRfidInput();
@@ -663,6 +699,9 @@ onBeforeUnmount(() => {
     }
     if (syncInterval) {
         clearInterval(syncInterval);
+    }
+    if (pickupInterval) {
+        clearInterval(pickupInterval);
     }
     if (resultResetTimer) {
         clearTimeout(resultResetTimer);
@@ -706,6 +745,31 @@ onBeforeUnmount(() => {
                 />
                 <button type="submit" tabindex="-1" aria-hidden="true" />
             </form>
+
+            <div
+                v-if="activePickups.length > 0"
+                class="mb-4 flex w-full max-w-5xl flex-wrap items-center gap-2 rounded-2xl border-2 border-amber-300/80 bg-amber-50/95 px-4 py-2.5 text-amber-950 shadow-md backdrop-blur"
+            >
+                <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-amber-800">
+                    <Volume2 class="h-4 w-4 animate-pulse" />
+                    <span>Panggilan Penjemputan</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span
+                        v-for="item in activePickups.slice(0, 5)"
+                        :key="item.id"
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition"
+                        :class="
+                            currentAnnouncement?.id === item.id
+                                ? 'bg-amber-500 text-white shadow-sm'
+                                : 'bg-white text-amber-900 ring-1 ring-amber-300'
+                        "
+                    >
+                        <span>{{ item.nickname }}</span>
+                        <span v-if="item.classroom_name" class="opacity-80">· {{ item.classroom_name }}</span>
+                    </span>
+                </div>
+            </div>
 
             <div class="grid w-full max-w-5xl items-center gap-6 md:grid-cols-12">
                 <!-- Left: Webcam preview -->

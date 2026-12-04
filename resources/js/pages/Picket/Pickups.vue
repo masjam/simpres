@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { useEcho } from '@laravel/echo-vue';
 import { Check, X } from '@lucide/vue';
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import PaginationControls, { type PaginatedData } from '@/components/shared/PaginationControls.vue';
@@ -39,6 +40,24 @@ defineOptions({
 });
 
 const filterStatus = ref(props.filters.status ?? '');
+
+useEcho('school.pickups', ['PickupCalled', 'PickupConfirmed'], () => {
+    router.reload({ only: ['pickups'] });
+});
+
+let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+
+onMounted(() => {
+    fallbackTimer = setInterval(() => {
+        router.reload({ only: ['pickups'] });
+    }, 15_000);
+});
+
+onUnmounted(() => {
+    if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+    }
+});
 
 const applyFilter = () => {
     router.get(index().url, { status: filterStatus.value || undefined }, { preserveState: true, replace: true });
