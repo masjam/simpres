@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Attendance\RecalculateAttendanceFromTapLogsAction;
 use App\Actions\Kiosk\RecordKioskTapAction;
+use App\Enums\PickupStatus;
 use App\Enums\RfidCardStatus;
 use App\Enums\StudentStatus;
 use App\Enums\UserRole;
@@ -15,6 +16,7 @@ use App\Http\Requests\Kiosk\KioskVerifyPinRequest;
 use App\Models\AttendanceSchedule;
 use App\Models\Holiday;
 use App\Models\KioskDevice;
+use App\Models\PickupRequest;
 use App\Models\RfidCard;
 use App\Models\SpecialSchedule;
 use App\Models\TapLog;
@@ -188,5 +190,33 @@ class KioskApiController extends Controller
         }
 
         return response()->json(['valid' => true]);
+    }
+
+    public function pickups(): JsonResponse
+    {
+        $today = CarbonImmutable::now('Asia/Jakarta')->toDateString();
+
+        $pickups = PickupRequest::query()
+            ->with([
+                'student:id,name,nickname,pronunciation_name',
+                'student.activeEnrollment.classroom:id,name',
+            ])
+            ->whereDate('requested_at', $today)
+            ->whereIn('status', [PickupStatus::Waiting->value, PickupStatus::Called->value])
+            ->orderBy('requested_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PickupRequest $p): array => [
+                'id' => $p->id,
+                'nickname' => $p->student?->pronunciation_name
+                    ?: ($p->student?->nickname ?: ($p->student?->name ?? '')),
+                'classroom_name' => $p->student?->activeEnrollment?->classroom?->name,
+                'status' => $p->status->value,
+            ])
+            ->values();
+
+        return response()->json([
+            'pickups' => $pickups,
+        ]);
     }
 }

@@ -12,4 +12,5 @@ Route::prefix('kiosk')
         Route::post('sync-offline', [KioskApiController::class, 'syncOffline'])->name('sync-offline');
         Route::post('tap/{tapLog:uuid}/photo', [KioskApiController::class, 'uploadPhoto'])->name('tap.photo');
         Route::post('verify-pin', [KioskApiController::class, 'verifyPin'])->name('verify-pin');
+        Route::get('pickups', [KioskApiController::class, 'pickups'])->name('pickups');
     });

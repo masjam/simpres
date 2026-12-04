@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Actions\ParentAuth\LinkAdditionalChildAction;
+use App\Actions\Pickup\RequestPickupAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ParentAuth\LinkChildRequest;
+use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -46,5 +48,14 @@ class MyChildrenController extends Controller
 
         return to_route('parent.children.index')
             ->with('status', "{$student->name} berhasil ditautkan ke akun keluarga Anda.");
+    }
+
+    public function requestPickup(Request $request, Student $student, RequestPickupAction $action): RedirectResponse
+    {
+        abort_unless($request->user()?->hasRole(UserRole::Parent->value), 403);
+
+        $action->execute($request->user(), $student);
+
+        return back()->with('status', "Panggilan penjemputan untuk {$student->name} telah dikirim.");
     }
 }

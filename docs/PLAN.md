@@ -579,8 +579,9 @@ Tidak ada route registrasi publik (`/register` dinonaktifkan). Semua route auten
 | `GET` | `/picket/coachings` | Daftar siswa wajib pembinaan saat istirahat |
 | `POST` | `/picket/coachings` | Tambah pembinaan manual |
 | `PATCH` | `/picket/coachings/{coaching}` | Tandai selesai / tidak hadir / dibatalkan + catatan |
-| `GET` | `/picket/pickups` | Daftar penjemputan aktif (fase akhir) |
-| `PATCH` | `/picket/pickups/{pickup}/confirm` | Konfirmasi siswa sudah dijemput (fase akhir) |
+| `GET` | `/picket/pickups` | Daftar penjemputan aktif & riwayat hari ini |
+| `PATCH` | `/picket/pickups/{pickup}/confirm` | Konfirmasi siswa sudah dijemput (idempoten) |
+| `PATCH` | `/picket/pickups/{pickup}/cancel` | Batalkan permintaan penjemputan |
 
 ### I. BK (Bimbingan Konseling)
 | Method | URI | Keterangan |
@@ -642,15 +643,17 @@ Setiap fase wajib lulus **test Pest dan Laravel Pint** sebelum dinyatakan selesa
      - Otorisasi laporan per peran (KS semua kelas read-only, Wali Kelas hanya kelasnya, Guru/Orang Tua ditolak dari laporan sekolah).
      - Dispatch queue job ekspor besar PDF/Excel dan generasi file PDF A4/F4 tanpa error.
 
-6. **Fase 5 — Pemasangan Reverb & Penjemputan Realtime (Fase Akhir)**
-   - *Implementasi*: Pemasangan & konfigurasi **Laravel Reverb** (`routes/channels.php`, Laravel Echo), upgrade pantauan piket dari polling ke realtime, tombol *"Saya sudah di sekolah"* terpisah per anak (aktif 30 menit sebelum pulang, jeda anti-spam 15 menit), antrean panggilan suara kiosk (nama panggilan + kelas saja via Web Speech API `id-ID` + fallback audio server), konfirmasi sudah dijemput oleh Guru Piket.
+6. **Fase 5 — Pemasangan Reverb & Penjemputan Realtime (5A-1, 5A-2, 5B)**
+   - **5A-1 (Fondasi Penjemputan Tanpa Reverb)**: Migrasi `pickup_requests`, enum `PickupStatus`, model & factory; `RequestPickupAction` dengan transaksi + lock anti-spam per anak, validasi jam aktif (`pickup_open_minutes_before_dismissal` sebelum `check_out_start`, nonaktif di hari libur/Sabtu tanpa jadwal), penolakan siswa Sakit/Izin/Alpa, isolasi `parent_student`; `GET /api/kiosk/pickups` (`kiosk.auth`, hanya `nickname`/`classroom_name`/`status`); antrean Guru Piket (`/picket/pickups`, konfirmasi idempoten & pembatalan).
+   - **5A-2 (Pemasangan Reverb & Event Broadcast)**: Pemasangan & konfigurasi **Laravel Reverb** (`routes/channels.php`, Laravel Echo), event broadcast `PickupCalled`, `PickupConfirmed`, & `AttendanceRecorded`.
+   - **5B (Antarmuka Realtime & Suara Kiosk)**: Tombol *"Saya sudah di sekolah"* per anak di Orang Tua, upgrade pantauan & penjemputan piket ke realtime, serta antrean panggilan suara kiosk (nama panggilan + kelas saja via Web Speech API `id-ID` + fallback audio).
    - *Test Pest*:
-     - Validasi jam aktif (30 menit sebelum jam pulang), isolasi tombol per anak, dan penolakan spam dalam jeda 15 menit.
-     - Event broadcast `PickupCalled` & `PickupConfirmed` terkirim ke channel yang tepat dan konfirmasi Guru Piket mengubah status penjemputan.
+     - Validasi jam aktif (30 menit sebelum jam pulang, termasuk Sabtu/hari libur), isolasi tombol per anak, penolakan siswa Sakit/Izin/Alpa, dan penolakan spam/race dalam jeda 15 menit.
+     - Kiosk endpoint `/api/kiosk/pickups` tanpa data sensitif, konfirmasi idempoten & pembatalan Guru Piket, serta event broadcast `PickupCalled` & `PickupConfirmed`.
      - Otorisasi Orang Tua hanya bisa memanggil anak yang tertaut di `parent_student`.
 
 7. **Fase 6 — Deployment Homeserver, Backup & Uji Beban**
-   - *Implementasi*: Docker Compose (`app` PHP 8.4 + Node 26 build, nginx, MySQL 8.4 tidak diekspos, queue, scheduler, Reverb, `cloudflared`), `PruneOldAttendancePhotosJob` (45 hari), skrip backup & `docs/RECOVERY.md`, uji beban 1.000 tap dalam 30 menit.
+   - *Implementasi*: Docker Compose (`app` PHP 8.4 + Node 26 build, nginx, MySQL 8.4 tidak diekspos, queue, scheduler, Reverb, `cloudflared`), konfigurasi **Cloudflare WebSocket** (dukungan WebSocket aktif & rute `/app/*` Reverb melalui tunnel/proxy tanpa cache), `PruneOldAttendancePhotosJob` (45 hari), skrip backup & `docs/RECOVERY.md`, uji beban 1.000 tap dalam 30 menit.
    - *Test Pest*:
      - `PruneOldAttendancePhotosJob` hanya menghapus foto lebih tua dari 45 hari dan menjaga foto baru.
      - Simulasi uji beban batch/konkuren tap kiosk memenuhi target waktu respons dan integritas data tanpa duplikasi.

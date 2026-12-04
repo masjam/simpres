@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Picket\PicketCoachingController;
 use App\Http\Controllers\Picket\PicketController;
+use App\Http\Controllers\Picket\PicketPickupController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'two_factor.admin', 'role:picket_teacher|admin'])
@@ -20,4 +21,8 @@ Route::middleware(['auth', 'two_factor.admin', 'role:picket_teacher|admin'])
         Route::get('coachings', [PicketCoachingController::class, 'index'])->name('coachings.index');
         Route::post('coachings', [PicketCoachingController::class, 'store'])->name('coachings.store');
         Route::patch('coachings/{coaching}', [PicketCoachingController::class, 'update'])->name('coachings.update');
+
+        Route::get('pickups', [PicketPickupController::class, 'index'])->name('pickups.index');
+        Route::patch('pickups/{pickup}/confirm', [PicketPickupController::class, 'confirm'])->name('pickups.confirm');
+        Route::patch('pickups/{pickup}/cancel', [PicketPickupController::class, 'cancel'])->name('pickups.cancel');
     });

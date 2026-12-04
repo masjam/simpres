@@ -104,4 +104,10 @@ class Student extends Model
     {
         return $this->hasMany(CounselingNote::class);
     }
+
+    /** @return HasMany<PickupRequest, $this> */
+    public function pickupRequests(): HasMany
+    {
+        return $this->hasMany(PickupRequest::class);
+    }
 }

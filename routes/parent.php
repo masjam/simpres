@@ -25,4 +25,6 @@ Route::middleware(['auth', 'role:parent'])
         Route::post('/link', [MyChildrenController::class, 'link'])
             ->middleware('throttle:parent-activate')
             ->name('link.store');
+        Route::post('/{student}/pickup', [MyChildrenController::class, 'requestPickup'])
+            ->name('pickup');
     });
