@@ -10,6 +10,7 @@ import {
     CalendarRange,
     ClipboardCheck,
     Clock,
+    CreditCard,
     Download,
     FileSpreadsheet,
     GraduationCap,
@@ -22,6 +23,7 @@ import {
     School,
     Settings,
     SlidersHorizontal,
+    UserCheck,
     UserPlus,
     Users,
 } from '@lucide/vue';
@@ -46,6 +48,8 @@ import { index as coachingRulesIndex } from '@/routes/admin/coaching-rules';
 import { index as coachingTypesIndex } from '@/routes/admin/coaching-types';
 import { index as holidaysIndex } from '@/routes/admin/holidays';
 import { index as kioskDevicesIndex } from '@/routes/admin/kiosk-devices';
+import { index as parentsIndex } from '@/routes/admin/parents';
+import { index as rfidCardsIndex } from '@/routes/admin/rfid-cards';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
 import { index as semestersIndex } from '@/routes/admin/semesters';
 import { index as settingsIndex } from '@/routes/admin/settings';
@@ -63,7 +67,7 @@ import { index as picketPickupsIndex } from '@/routes/picket/pickups';
 import { coaching as coachingReport, daily as dailyReport, lateHistory as lateHistoryReport, monthly as monthlyReport } from '@/routes/reports';
 import { index as reportExportsIndex } from '@/routes/reports/exports';
 import { index as teacherAttendanceIndex } from '@/routes/teacher/attendance';
-import type { NavItem } from '@/types';
+import type { NavGroup, NavItem } from '@/types';
 
 const page = usePage();
 const roles = computed(() => (page.props.auth as { roles?: string[] }).roles ?? []);
@@ -75,95 +79,140 @@ const isPicket = computed(() => roles.value.includes('picket_teacher'));
 const isCounselor = computed(() => roles.value.includes('counselor'));
 const isParent = computed(() => roles.value.includes('parent'));
 
-const mainNavItems = computed<NavItem[]>(() => {
-    const items: NavItem[] = [
+const navGroups = computed<NavGroup[]>(() => {
+    const groups: NavGroup[] = [
         {
-            title: 'Dasbor',
-            href: dashboard(),
-            icon: LayoutGrid,
+            title: 'Utama',
+            items: [
+                {
+                    title: 'Dasbor',
+                    href: dashboard(),
+                    icon: LayoutGrid,
+                },
+            ],
         },
     ];
 
-    if (isAdmin.value) {
-        items.push(
-            { title: 'Tahun Ajaran', href: academicYearsIndex(), icon: CalendarRange },
-            { title: 'Semester', href: semestersIndex(), icon: CalendarDays },
-            { title: 'Kelas & Rombel', href: classroomsIndex(), icon: School },
-            { title: 'Guru & Staf', href: teachersIndex(), icon: Users },
-            { title: 'Data Siswa', href: studentsIndex(), icon: GraduationCap },
-            { title: 'Kenaikan Kelas', href: studentsPromoteIndex(), icon: ArrowUpCircle },
-            { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
-            { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
-            { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
-            { title: 'Jenis Pembinaan', href: coachingTypesIndex(), icon: ListChecks },
-            { title: 'Aturan Pembinaan', href: coachingRulesIndex(), icon: SlidersHorizontal },
-            { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
-            { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
-            { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
-            { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
-            { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
-            { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
-        );
+    if (isParent.value) {
+        groups.push({
+            title: 'Orang Tua',
+            items: [
+                { title: 'Anak Saya', href: myChildrenIndex(), icon: GraduationCap },
+                { title: 'Tautkan Anak', href: myChildrenLink(), icon: UserPlus },
+            ],
+        });
     }
 
+    if (isAdmin.value || isPicket.value) {
+        groups.push({
+            title: 'Piket & Penjemputan',
+            items: [
+                { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+                { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
+                { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
+            ],
+        });
+    }
+
+    const classItems: NavItem[] = [];
     if (isHomeroom.value) {
-        items.push(
+        classItems.push(
             { title: 'Siswa Kelas Saya', href: homeroomStudentsIndex(), icon: GraduationCap },
             { title: 'Presensi Kelas', href: homeroomAttendanceIndex(), icon: ClipboardCheck },
         );
     }
-
     if (isTeacher.value) {
-        items.push(
+        classItems.push(
             { title: 'Kelas Ditugaskan', href: teacherAttendanceIndex(), icon: ClipboardCheck },
         );
     }
-
-    if (isPicket.value && !isAdmin.value) {
-        items.push(
-            { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
-            { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
-            { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
-            { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
-            { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
-        );
+    if (classItems.length > 0) {
+        groups.push({
+            title: 'Kelas & Mengajar',
+            items: classItems,
+        });
     }
 
-    if (isCounselor.value || isAdmin.value) {
-        items.push(
-            { title: 'Siswa Terlambat (BK)', href: counselingLateStudents(), icon: Clock },
-            { title: 'Riwayat Pembinaan (BK)', href: counselingCoachings(), icon: HeartHandshake },
-        );
+    if (isAdmin.value || isCounselor.value) {
+        groups.push({
+            title: 'Bimbingan Konseling',
+            items: [
+                { title: 'Siswa Terlambat (BK)', href: counselingLateStudents(), icon: Clock },
+                { title: 'Riwayat Pembinaan (BK)', href: counselingCoachings(), icon: HeartHandshake },
+            ],
+        });
     }
 
+    const reportItems: NavItem[] = [];
     if (isAdmin.value || isPrincipal.value || isHomeroom.value) {
-        items.push(
+        reportItems.push(
             { title: 'Laporan Harian', href: dailyReport(), icon: FileSpreadsheet },
             { title: 'Matriks Bulanan', href: monthlyReport(), icon: BarChart3 },
             { title: 'Riwayat Terlambat', href: lateHistoryReport(), icon: Clock },
         );
     }
-
     if (isAdmin.value || isPrincipal.value || isPicket.value || isCounselor.value) {
-        items.push(
+        reportItems.push(
             { title: 'Rekap Pembinaan', href: coachingReport(), icon: HeartHandshake },
         );
     }
-
     if (isAdmin.value || isPrincipal.value || isHomeroom.value || isPicket.value || isCounselor.value) {
-        items.push(
+        reportItems.push(
             { title: 'Riwayat Ekspor', href: reportExportsIndex(), icon: Download },
         );
     }
-
-    if (isParent.value) {
-        items.push(
-            { title: 'Anak Saya', href: myChildrenIndex(), icon: GraduationCap },
-            { title: 'Tautkan Anak', href: myChildrenLink(), icon: UserPlus },
-        );
+    if (reportItems.length > 0) {
+        groups.push({
+            title: 'Laporan & Ekspor',
+            items: reportItems,
+        });
     }
 
-    return items;
+    if (isAdmin.value) {
+        groups.push({
+            title: 'Data Master & Akademik',
+            items: [
+                { title: 'Tahun Ajaran', href: academicYearsIndex(), icon: CalendarRange },
+                { title: 'Semester', href: semestersIndex(), icon: CalendarDays },
+                { title: 'Kelas & Rombel', href: classroomsIndex(), icon: School },
+                { title: 'Guru & Staf', href: teachersIndex(), icon: Users },
+                { title: 'Data Siswa', href: studentsIndex(), icon: GraduationCap },
+                { title: 'Kenaikan Kelas', href: studentsPromoteIndex(), icon: ArrowUpCircle },
+                { title: 'Kartu RFID', href: rfidCardsIndex(), icon: CreditCard },
+                { title: 'Akun Orang Tua', href: parentsIndex(), icon: UserCheck },
+            ],
+        });
+
+        groups.push({
+            title: 'Jadwal & Aturan',
+            items: [
+                { title: 'Jadwal Presensi', href: schedulesIndex(), icon: Clock },
+                { title: 'Jadwal Khusus', href: specialSchedulesIndex(), icon: CalendarCheck2 },
+                { title: 'Hari Libur', href: holidaysIndex(), icon: CalendarOff },
+                { title: 'Jenis Pembinaan', href: coachingTypesIndex(), icon: ListChecks },
+                { title: 'Aturan Pembinaan', href: coachingRulesIndex(), icon: SlidersHorizontal },
+            ],
+        });
+    }
+
+    if (isAdmin.value || isPicket.value) {
+        const systemItems: NavItem[] = [];
+        if (isAdmin.value) {
+            systemItems.push(
+                { title: 'Perangkat Kiosk', href: kioskDevicesIndex(), icon: MonitorSmartphone },
+            );
+        }
+        systemItems.push(
+            { title: 'Pengaturan Sekolah', href: settingsIndex(), icon: Settings },
+            { title: 'Log Aktivitas', href: auditLogsIndex(), icon: History },
+        );
+        groups.push({
+            title: 'Sistem & Kiosk',
+            items: systemItems,
+        });
+    }
+
+    return groups;
 });
 </script>
 
@@ -182,7 +231,7 @@ const mainNavItems = computed<NavItem[]>(() => {
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :groups="navGroups" />
         </SidebarContent>
 
         <SidebarFooter>
