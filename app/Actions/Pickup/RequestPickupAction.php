@@ -5,6 +5,7 @@ namespace App\Actions\Pickup;
 use App\Actions\Attendance\ResolveScheduleForDateAction;
 use App\Enums\AttendanceStatus;
 use App\Enums\PickupStatus;
+use App\Events\PickupCalled;
 use App\Models\Attendance;
 use App\Models\PickupRequest;
 use App\Models\SchoolSetting;
@@ -101,13 +102,17 @@ class RequestPickupAction
                 }
             }
 
-            return PickupRequest::query()->create([
+            $pickup = PickupRequest::query()->create([
                 'student_id' => $lockedStudent->id,
                 'parent_id' => $parent->id,
                 'status' => PickupStatus::Called->value,
                 'requested_at' => $now,
                 'called_at' => $now,
             ]);
+
+            DB::afterCommit(fn () => PickupCalled::dispatch($pickup));
+
+            return $pickup;
         });
     }
 }

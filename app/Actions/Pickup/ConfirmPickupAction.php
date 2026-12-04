@@ -3,6 +3,7 @@
 namespace App\Actions\Pickup;
 
 use App\Enums\PickupStatus;
+use App\Events\PickupConfirmed;
 use App\Models\PickupRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,11 @@ class ConfirmPickupAction
                 'confirmed_by' => $actor->id,
             ]);
 
-            return $locked->fresh();
+            $confirmed = $locked->fresh();
+
+            DB::afterCommit(fn () => PickupConfirmed::dispatch($confirmed));
+
+            return $confirmed;
         });
     }
 }

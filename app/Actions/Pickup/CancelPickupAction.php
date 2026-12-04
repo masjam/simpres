@@ -3,6 +3,7 @@
 namespace App\Actions\Pickup;
 
 use App\Enums\PickupStatus;
+use App\Events\PickupConfirmed;
 use App\Models\PickupRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,11 @@ class CancelPickupAction
                 'confirmed_by' => $actor->id,
             ]);
 
-            return $locked->fresh();
+            $cancelled = $locked->fresh();
+
+            DB::afterCommit(fn () => PickupConfirmed::dispatch($cancelled));
+
+            return $cancelled;
         });
     }
 }
