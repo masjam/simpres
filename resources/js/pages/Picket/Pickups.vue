@@ -49,7 +49,9 @@ let fallbackTimer: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
     fallbackTimer = setInterval(() => {
-        router.reload({ only: ['pickups'] });
+        if (!document.hidden) {
+            router.reload({ only: ['pickups'] });
+        }
     }, 15_000);
 });
 

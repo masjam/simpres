@@ -38,7 +38,10 @@ class AuthenticateParentWithPinAction
         }
 
         if ($parent->pin_hash === null || ! Hash::check($pin, $parent->pin_hash)) {
-            $attempts = $parent->pin_failed_attempts + 1;
+            $baseAttempts = ($parent->pin_locked_until !== null && $parent->pin_locked_until->isPast())
+                ? 0
+                : $parent->pin_failed_attempts;
+            $attempts = $baseAttempts + 1;
             $lockedUntil = $attempts >= self::MAX_FAILED_ATTEMPTS
                 ? now()->addMinutes(self::LOCKOUT_MINUTES)
                 : null;

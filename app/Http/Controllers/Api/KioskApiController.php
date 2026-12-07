@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Attendance\RecalculateAttendanceFromTapLogsAction;
 use App\Actions\Kiosk\RecordKioskTapAction;
 use App\Enums\PickupStatus;
 use App\Enums\RfidCardStatus;
@@ -13,6 +12,7 @@ use App\Http\Requests\Kiosk\KioskPhotoUploadRequest;
 use App\Http\Requests\Kiosk\KioskSyncOfflineRequest;
 use App\Http\Requests\Kiosk\KioskTapRequest;
 use App\Http\Requests\Kiosk\KioskVerifyPinRequest;
+use App\Models\Attendance;
 use App\Models\AttendanceSchedule;
 use App\Models\Holiday;
 use App\Models\KioskDevice;
@@ -139,7 +139,6 @@ class KioskApiController extends Controller
     public function uploadPhoto(
         KioskPhotoUploadRequest $request,
         TapLog $tapLog,
-        RecalculateAttendanceFromTapLogsAction $recalculate,
     ): JsonResponse {
         /** @var KioskDevice $device */
         $device = $request->attributes->get('kiosk_device');
@@ -156,8 +155,24 @@ class KioskApiController extends Controller
 
         $tapLog->update(['photo_path' => $path]);
 
-        if ($tapLog->student !== null) {
-            $recalculate->execute($tapLog->student, $tapLog->tapped_at->toImmutable());
+        if ($tapLog->student_id !== null) {
+            $attendance = Attendance::query()
+                ->where('student_id', $tapLog->student_id)
+                ->whereDate('date', $dateFolder)
+                ->first();
+
+            if ($attendance !== null) {
+                $updates = [];
+                if ($attendance->check_in_at !== null && $attendance->check_in_at->equalTo($tapLog->tapped_at)) {
+                    $updates['check_in_photo_path'] = $path;
+                }
+                if ($attendance->check_out_at !== null && $attendance->check_out_at->equalTo($tapLog->tapped_at)) {
+                    $updates['check_out_photo_path'] = $path;
+                }
+                if ($updates !== []) {
+                    $attendance->update($updates);
+                }
+            }
         }
 
         return response()->json([
@@ -176,7 +191,11 @@ class KioskApiController extends Controller
         }
 
         $matchedStaff = User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', [UserRole::Admin->value, UserRole::Teacher->value]))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                UserRole::Admin->value,
+                UserRole::Teacher->value,
+                UserRole::PicketTeacher->value,
+            ]))
             ->where('is_active', true)
             ->whereNotNull('pin_hash')
             ->get(['id', 'pin_hash'])

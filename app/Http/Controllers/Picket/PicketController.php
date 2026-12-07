@@ -7,6 +7,7 @@ use App\Actions\Attendance\ConfirmNotCheckedInAction;
 use App\Actions\Attendance\RecordLateReasonAction;
 use App\Actions\Attendance\RecordManualAttendanceAction;
 use App\Enums\AttendanceStatus;
+use App\Enums\CoachingStatus;
 use App\Enums\ConfirmationStatus;
 use App\Enums\LateReasonType;
 use App\Enums\StudentStatus;
@@ -18,6 +19,8 @@ use App\Http\Requests\Attendance\ManualAttendanceRequest;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\Classroom;
+use App\Models\Coaching;
+use App\Models\CoachingType;
 use App\Models\Student;
 use App\Policies\AttendancePolicy;
 use Carbon\CarbonImmutable;
@@ -197,5 +200,118 @@ class PicketController extends Controller
         );
 
         return back()->with('status', 'Status tidak tap masuk berhasil diperbarui.');
+    }
+
+    public function lateStudents(Request $request, AttendancePolicy $policy): Response
+    {
+        abort_unless($policy->managePicket($request->user()), 403);
+
+        $today = CarbonImmutable::now('Asia/Jakarta')->toDateString();
+        $activeYearId = AcademicYear::query()->where('is_active', true)->value('id');
+
+        $classrooms = $activeYearId
+            ? Classroom::query()
+                ->where('academic_year_id', $activeYearId)
+                ->orderBy('grade_level')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : collect();
+
+        $classroomId = $request->integer('classroom_id');
+
+        $musholaTypeId = CoachingType::query()
+            ->where('name', 'Mengaji 5 menit di mushola')
+            ->value('id');
+
+        $lateQuery = Attendance::query()
+            ->with([
+                'student:id,nis,name',
+                'classroom:id,name',
+                'coachings' => fn ($q) => $q->when(
+                    $musholaTypeId !== null,
+                    fn ($sub) => $sub->where('coaching_type_id', $musholaTypeId),
+                    fn ($sub) => $sub->whereRaw('1 = 0'),
+                ),
+            ])
+            ->whereDate('date', $today)
+            ->where('status', AttendanceStatus::Late->value)
+            ->when($classroomId > 0, fn ($q) => $q->where('classroom_id', $classroomId))
+            ->when($request->filled('search'), function ($q) use ($request): void {
+                $search = '%'.$request->string('search')->trim().'%';
+                $q->whereHas('student', fn ($s) => $s->where('name', 'like', $search)->orWhere('nis', 'like', $search));
+            })
+            ->orderByDesc('late_minutes')
+            ->latest('check_in_at');
+
+        $lateStudents = $this->paginateWithPerPage($lateQuery, $request, 15)
+            ->through(function (Attendance $att): array {
+                $musholaCoaching = $att->coachings->first();
+
+                return [
+                    'id' => $att->id,
+                    'student_id' => $att->student_id,
+                    'nis' => $att->student?->nis,
+                    'student_name' => $att->student?->name,
+                    'classroom_name' => $att->classroom?->name,
+                    'check_in_at' => $att->check_in_at?->setTimezone('Asia/Jakarta')->format('H:i'),
+                    'late_minutes' => $att->late_minutes,
+                    'musholla_quran_done' => $musholaCoaching?->status === CoachingStatus::Completed,
+                    'late_reason_type' => $att->late_reason_type?->value,
+                    'late_reason_label' => $att->late_reason_type?->label(),
+                    'late_reason_note' => $att->late_reason_note,
+                ];
+            });
+
+        return Inertia::render('Picket/LateStudents', [
+            'today' => $today,
+            'lateStudents' => $lateStudents,
+            'classrooms' => $classrooms,
+            'lateReasonOptions' => collect(LateReasonType::cases())->map(fn (LateReasonType $r) => [
+                'value' => $r->value,
+                'label' => $r->label(),
+            ])->values(),
+            'filters' => $request->only(['search', 'classroom_id']),
+        ]);
+    }
+
+    public function toggleMushollaQuran(
+        Request $request,
+        Attendance $attendance,
+        AttendancePolicy $policy,
+    ): RedirectResponse {
+        abort_unless($policy->managePicket($request->user()), 403);
+
+        $validated = $request->validate([
+            'completed' => ['required', 'boolean'],
+        ]);
+
+        $musholaType = CoachingType::query()->firstOrCreate(
+            ['name' => 'Mengaji 5 menit di mushola'],
+            [
+                'description' => 'Pembinaan rohani membaca Al-Quran selama 5 menit saat istirahat.',
+                'is_active' => true,
+            ],
+        );
+
+        $completed = (bool) $validated['completed'];
+
+        Coaching::query()->updateOrCreate(
+            [
+                'attendance_id' => $attendance->id,
+                'coaching_type_id' => $musholaType->id,
+            ],
+            [
+                'student_id' => $attendance->student_id,
+                'scheduled_date' => $attendance->date,
+                'status' => $completed ? CoachingStatus::Completed->value : CoachingStatus::Pending->value,
+                'handled_by' => $completed ? $request->user()?->id : null,
+                'completed_at' => $completed ? now() : null,
+            ],
+        );
+
+        return back()->with(
+            'status',
+            $completed ? 'Mengaji 5 menit di musholah ditandai selesai.' : 'Status mengaji 5 menit di musholah dikembalikan ke belum.',
+        );
     }
 }

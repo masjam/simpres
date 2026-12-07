@@ -13,6 +13,7 @@ use App\Models\KioskDevice;
 use App\Models\RfidCard;
 use App\Models\TapLog;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class RecordKioskTapAction
@@ -35,21 +36,53 @@ class RecordKioskTapAction
         $uid = trim((string) $data['uid']);
         $tappedAt = CarbonImmutable::parse((string) $data['tapped_at'])->setTimezone('Asia/Jakarta');
 
+        if (($replay = $this->replayExistingTap($uuid)) !== null) {
+            return $replay;
+        }
+
+        try {
+            return $this->recordNewTap($device, $data, $uuid, $uid, $tappedAt, $receivedAt);
+        } catch (UniqueConstraintViolationException $e) {
+            return $this->replayExistingTap($uuid) ?? throw $e;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function replayExistingTap(string $uuid): ?array
+    {
         $existingLog = TapLog::query()
             ->with(['student.activeEnrollment.classroom:id,name,grade_level'])
             ->where('uuid', $uuid)
             ->first();
 
-        if ($existingLog !== null) {
-            $attendance = $existingLog->student_id !== null
-                ? Attendance::query()
-                    ->where('student_id', $existingLog->student_id)
-                    ->whereDate('date', $existingLog->tapped_at->setTimezone('Asia/Jakarta')->toDateString())
-                    ->first()
-                : null;
-
-            return $this->formatResponse($existingLog, $attendance, true);
+        if ($existingLog === null) {
+            return null;
         }
+
+        $attendance = $existingLog->student_id !== null
+            ? Attendance::query()
+                ->where('student_id', $existingLog->student_id)
+                ->whereDate('date', $existingLog->tapped_at->setTimezone('Asia/Jakarta')->toDateString())
+                ->first()
+            : null;
+
+        return $this->formatResponse($existingLog, $attendance, true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function recordNewTap(
+        KioskDevice $device,
+        array $data,
+        string $uuid,
+        string $uid,
+        CarbonImmutable $tappedAt,
+        CarbonImmutable $receivedAt,
+    ): array {
 
         $clockOffsetSeconds = $this->resolveClockOffsetSeconds($data, $receivedAt);
         $isSuspiciousTime = $this->isSuspiciousTime($tappedAt, $receivedAt, $clockOffsetSeconds);

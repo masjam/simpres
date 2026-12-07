@@ -63,6 +63,7 @@ import { index as homeroomStudentsIndex } from '@/routes/homeroom/students';
 import { index as myChildrenIndex, link as myChildrenLink } from '@/routes/parent/children';
 import { today as picketToday } from '@/routes/picket';
 import { index as picketCoachingsIndex } from '@/routes/picket/coachings';
+import { index as picketLateStudentsIndex } from '@/routes/picket/late-students';
 import { index as picketPickupsIndex } from '@/routes/picket/pickups';
 import { coaching as coachingReport, daily as dailyReport, lateHistory as lateHistoryReport, monthly as monthlyReport } from '@/routes/reports';
 import { index as reportExportsIndex } from '@/routes/reports/exports';
@@ -108,6 +109,7 @@ const navGroups = computed<NavGroup[]>(() => {
             title: 'Piket & Penjemputan',
             items: [
                 { title: 'Pantauan Piket', href: picketToday(), icon: Radar },
+                { title: 'Siswa Terlambat Hari Ini', href: picketLateStudentsIndex(), icon: Clock },
                 { title: 'Antrean Penjemputan', href: picketPickupsIndex(), icon: BellRing },
                 { title: 'Pembinaan Piket', href: picketCoachingsIndex(), icon: HeartHandshake },
             ],

@@ -27,7 +27,9 @@ class AuthenticateKioskDevice
             return $this->unauthenticatedResponse($request);
         }
 
-        $device->forceFill(['last_seen_at' => now()])->saveQuietly();
+        if ($device->last_seen_at === null || $device->last_seen_at->lt(now()->subMinute())) {
+            $device->forceFill(['last_seen_at' => now()])->saveQuietly();
+        }
         $request->attributes->set('kiosk_device', $device);
 
         return $next($request);

@@ -10,6 +10,9 @@ Route::middleware(['auth', 'two_factor.admin', 'role:picket_teacher|admin'])
     ->name('picket.')
     ->group(function (): void {
         Route::get('today', [PicketController::class, 'today'])->name('today');
+        Route::get('late-students', [PicketController::class, 'lateStudents'])->name('late-students.index');
+        Route::patch('late-students/{attendance}/musholla-quran', [PicketController::class, 'toggleMushollaQuran'])
+            ->name('late-students.musholla-quran');
         Route::post('attendance/manual', [PicketController::class, 'storeManual'])->name('attendance.manual');
         Route::patch('attendance/{attendance}/late-reason', [PicketController::class, 'recordLateReason'])
             ->name('attendance.late-reason');

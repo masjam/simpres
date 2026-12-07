@@ -53,6 +53,7 @@ const pickupError = computed(() => (page.props.errors as { pickup?: string } | u
 const userId = computed(() => (page.props.auth as { user?: { id?: number } } | undefined)?.user?.id);
 
 const submittingId = ref<number | null>(null);
+const lastSubmittedId = ref<number | null>(null);
 
 if (userId.value) {
     useEcho(`parent.${userId.value}`, ['PickupCalled', 'PickupConfirmed'], () => {
@@ -62,11 +63,15 @@ if (userId.value) {
 
 function requestPickup(studentId: number): void {
     submittingId.value = studentId;
+    lastSubmittedId.value = studentId;
     router.post(
         pickup(studentId).url,
         {},
         {
             preserveScroll: true,
+            onSuccess: () => {
+                lastSubmittedId.value = null;
+            },
             onFinish: () => {
                 submittingId.value = null;
             },
@@ -126,7 +131,7 @@ function pickupBadgeClass(status: string): string {
         </div>
 
         <div
-            v-if="pickupError"
+            v-if="pickupError && lastSubmittedId === null"
             class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300"
         >
             {{ pickupError }}
@@ -202,7 +207,13 @@ function pickupBadgeClass(status: string): string {
                         <BellRing class="mr-2 h-4 w-4" />
                         {{ submittingId === child.id ? 'Mengirim panggilan...' : 'Saya sudah di sekolah' }}
                     </Button>
-                    <p v-if="!child.pickup_eligibility.can_request && child.pickup_eligibility.reason" class="text-xs text-muted-foreground">
+                    <p
+                        v-if="pickupError && lastSubmittedId === child.id"
+                        class="text-xs font-medium text-rose-600 dark:text-rose-400"
+                    >
+                        {{ pickupError }}
+                    </p>
+                    <p v-else-if="!child.pickup_eligibility.can_request && child.pickup_eligibility.reason" class="text-xs text-muted-foreground">
                         {{ child.pickup_eligibility.reason }}
                     </p>
                 </div>

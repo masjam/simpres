@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "5061fc032f5510048908168872ee19d0f4b84376",
+    "indexed_at": "2026-12-07T04:17:58Z",
+    "project": "H-laragon-www-sim",
+    "nodes": 3255,
+    "edges": 8909,
+    "original_size": 10616832,
+    "compressed_size": 1874664,
+    "compression_level": 3
+}

@@ -18,7 +18,7 @@ class LateReasonRequest extends FormRequest
     {
         return [
             'late_reason_type' => ['required', Rule::enum(LateReasonType::class)],
-            'late_reason_note' => ['nullable', 'string', 'max:1000'],
+            'late_reason_note' => ['nullable', 'required_if:late_reason_type,other', 'string', 'max:1000'],
         ];
     }
 }

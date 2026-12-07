@@ -80,27 +80,27 @@ const maxTrendTotal = computed(() => {
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Total Siswa</p>
-                <p class="mt-1 text-2xl font-semibold">{{ stats.total_students }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums">{{ stats.total_students }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Hadir</p>
-                <p class="mt-1 text-2xl font-semibold text-emerald-600">{{ stats.present }}</p>
+                <p class="mt-1 text-2xl font-semibold text-emerald-600 tabular-nums">{{ stats.present }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Terlambat</p>
-                <p class="mt-1 text-2xl font-semibold text-amber-600">{{ stats.late }}</p>
+                <p class="mt-1 text-2xl font-semibold text-amber-600 tabular-nums">{{ stats.late }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Sakit / Izin</p>
-                <p class="mt-1 text-2xl font-semibold">{{ stats.sick_excused }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums">{{ stats.sick_excused }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Alpa</p>
-                <p class="mt-1 text-2xl font-semibold text-destructive">{{ stats.absent }}</p>
+                <p class="mt-1 text-2xl font-semibold text-destructive tabular-nums">{{ stats.absent }}</p>
             </div>
             <div class="rounded-xl border border-border bg-card p-4">
                 <p class="text-xs text-muted-foreground">Perlu Konfirmasi / Pembinaan</p>
-                <p class="mt-1 text-2xl font-semibold">
+                <p class="mt-1 text-2xl font-semibold tabular-nums">
                     {{ stats.pending_confirmations }} / {{ stats.pending_coachings }}
                 </p>
             </div>
